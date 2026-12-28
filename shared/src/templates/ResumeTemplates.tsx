@@ -165,12 +165,6 @@ export function ModernTemplate({ data }: TemplateProps) {
         )}
       </aside>
       <main>
-        {isEnabled(data, 'summary') && pi.summary && (
-          <section>
-            <h2 style={{ color }}>{sectionTitle(data, 'summary')}</h2>
-            <p>{pi.summary}</p>
-          </section>
-        )}
         {sections.map((section) => (
           <SectionBlock key={section.id} section={section} data={data} color={color} hideSkills />
         ))}
@@ -188,7 +182,12 @@ export function MinimalTemplate({ data }: TemplateProps) {
       <h1>{pi.fullName}</h1>
       <ContactLine info={pi} centered />
       <hr />
-      {isEnabled(data, 'summary') && pi.summary && <p className="centered">{pi.summary}</p>}
+      {isEnabled(data, 'summary') && pi.summary && (
+        <div className="minimal-section centered">
+          <div className="minimal-label">{sectionTitle(data, 'summary').toUpperCase()}</div>
+          <p>{pi.summary}</p>
+        </div>
+      )}
       {sections.filter((s) => s.type !== 'summary').map((section) => (
         <div key={section.id} className="minimal-section">
           <div className="minimal-label">{section.title.toUpperCase()}</div>

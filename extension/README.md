@@ -25,6 +25,16 @@ npm run dev
 
 While developing, `npm run dev` watches and rebuilds. Click **Reload** on the extension card after changes.
 
+## Testing
+
+```bash
+npx playwright install chromium   # first time only
+npm run build
+npm run test:pdf
+```
+
+`test:pdf` exports a PDF from every template and checks the text an ATS parser would read from it: contact details, headings, section order, and separated skills.
+
 ## Production / Chrome Web Store
 
 ### 1. Build store package

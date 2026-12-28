@@ -1,3 +1,11 @@
+/**
+ * A comma that is part of the text but not visible, so PDF parsers can tell where one skill ends.
+ * Without it, "Go" and "Apache Kafka" are read as "Go Apache Kafka".
+ */
+function Separator() {
+  return <span className="resume-pill-separator" aria-hidden="true">, </span>;
+}
+
 interface Props {
   skills: string[];
   primaryColor?: string;
@@ -10,7 +18,7 @@ export function SkillsDisplay({ skills, primaryColor = '#2563eb', variant = 'def
 
   return (
     <div className={`resume-skills ${sidebar ? 'resume-skills-sidebar' : ''}`}>
-      {skills.map((skill) => (
+      {skills.map((skill, i) => (
         <span
           key={skill}
           className="resume-skill-pill"
@@ -24,7 +32,7 @@ export function SkillsDisplay({ skills, primaryColor = '#2563eb', variant = 'def
             backgroundColor: `${primaryColor}14`,
           }}
         >
-          {skill}
+          {skill}{i < skills.length - 1 && <Separator />}
         </span>
       ))}
     </div>
@@ -37,13 +45,13 @@ export function TechTags({ value, primaryColor = '#2563eb' }: { value: string; p
 
   return (
     <div className="resume-tech-tags">
-      {tags.map((tag) => (
+      {tags.map((tag, i) => (
         <span
           key={tag}
           className="resume-tech-tag"
           style={{ backgroundColor: `${primaryColor}10`, color: primaryColor }}
         >
-          {tag}
+          {tag}{i < tags.length - 1 && <Separator />}
         </span>
       ))}
     </div>
