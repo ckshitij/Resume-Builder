@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { v4 as uuid } from 'uuid';
+import type { SuggestionTarget } from '../ai/types';
 import type { ResumeData, SectionType } from '../types/resume';
 import { Checkbox } from './Checkbox';
 import { DateField } from './DateField';
 import { LocationPicker } from './LocationPicker';
 import { IconPlus } from './Icons';
+import { type SectionAI, SuggestButton } from './SuggestButton';
 import { SortableEntryList } from './SortableEntryList';
 import { UrlField } from './UrlField';
 import { IconGitHub, IconLink, IconLinkedIn, IconMail, IconPhone } from './SocialIcons';
@@ -13,6 +15,8 @@ interface Props {
   data: ResumeData;
   activeSectionId: string | null;
   onChange: (updater: (prev: ResumeData) => ResumeData) => void;
+  /** Without it, no AI suggestions are offered. */
+  ai?: SectionAI;
 }
 
 function parseSkills(value: string): string[] {
@@ -84,7 +88,7 @@ function EditorShell({
   );
 }
 
-export function SectionEditor({ data, activeSectionId, onChange }: Props) {
+export function SectionEditor({ data, activeSectionId, onChange, ai }: Props) {
   const section = data.sections.find((s) => s.id === activeSectionId);
   if (!section) {
     return (
@@ -106,6 +110,10 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
     <button type="button" className="btn btn-secondary btn-sm" onClick={onClick}>
       <IconPlus /> {label}
     </button>
+  );
+
+  const suggestFor = (target: SuggestionTarget, value: string, onUse: (text: string) => void) => ai && (
+    <SuggestButton key={section.id} ai={ai} data={data} target={target} value={value} onUse={onUse} />
   );
 
   switch (section.type) {
@@ -145,6 +153,7 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
             />
             <span className="char-count">{pi.summary.length} characters</span>
           </label>
+          {suggestFor({ kind: 'summary' }, pi.summary, (summary) => updatePI({ summary }))}
         </EditorShell>
       );
 
@@ -163,8 +172,11 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
           })))}
         >
           <SortableEntryList
+            key={section.id}
             items={data.experience}
             labelPrefix="Position"
+            title={(e) => [e.position, e.company].filter(Boolean).join(' · ')}
+            hint={(e) => (e.description.trim() ? '' : 'No description')}
             emptyHint={<p className="empty-hint">No positions yet. Add your first role.</p>}
             onReorder={(experience) => onChange((prev) => ({ ...prev, experience }))}
             onRemove={(id) => onChange((prev) => ({
@@ -205,6 +217,7 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
                   />
                   <span className="field-hint">Wrap text in *asterisks* for italics, **double asterisks** for bold.</span>
                 </label>
+                {suggestFor({ kind: 'experience', id: exp.id }, exp.description, (description) => updateList('experience', exp.id, { description }, onChange))}
               </>
             )}
           />
@@ -225,8 +238,10 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
           })))}
         >
           <SortableEntryList
+            key={section.id}
             items={data.education}
             labelPrefix="Entry"
+            title={(e) => [e.degree, e.institution].filter(Boolean).join(' · ')}
             emptyHint={<p className="empty-hint">No education entries yet.</p>}
             onReorder={(education) => onChange((prev) => ({ ...prev, education }))}
             onRemove={(id) => onChange((prev) => ({
@@ -262,6 +277,7 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
               onChange={(skills) => onChange((prev) => ({ ...prev, skills }))}
             />
           </label>
+          {suggestFor({ kind: 'skills' }, data.skills.join(', '), (skill) => onChange((prev) => ({ ...prev, skills: [...prev.skills, skill] })))}
           {data.skills.length > 0 && (
             <div className="skills-editor-preview">
               <p className="skills-editor-label">Preview — how skills appear on your resume</p>
@@ -284,8 +300,10 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
           })))}
         >
           <SortableEntryList
+            key={section.id}
             items={data.projects}
             labelPrefix="Project"
+            title={(e) => e.name}
             emptyHint={<p className="empty-hint">No projects yet.</p>}
             onReorder={(projects) => onChange((prev) => ({ ...prev, projects }))}
             onRemove={(id) => onChange((prev) => ({
@@ -298,6 +316,7 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
                 <UrlField label="URL" value={proj.url} onChange={(v) => updateList('projects', proj.id, { url: v }, onChange)} placeholder="github.com/username/project" />
                 <Field label="Technologies" value={proj.technologies} onChange={(v) => updateList('projects', proj.id, { technologies: v }, onChange)} />
                 <label className="field-full">Description<textarea rows={3} value={proj.description} onChange={(e) => updateList('projects', proj.id, { description: e.target.value }, onChange)} /></label>
+                {suggestFor({ kind: 'project', id: proj.id }, proj.description, (description) => updateList('projects', proj.id, { description }, onChange))}
               </>
             )}
           />
@@ -315,8 +334,10 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
           })))}
         >
           <SortableEntryList
+            key={section.id}
             items={data.certifications}
             labelPrefix="Certification"
+            title={(e) => e.name}
             emptyHint={<p className="empty-hint">No certifications yet.</p>}
             onReorder={(certifications) => onChange((prev) => ({ ...prev, certifications }))}
             onRemove={(id) => onChange((prev) => ({
@@ -346,8 +367,10 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
           })))}
         >
           <SortableEntryList
+            key={section.id}
             items={data.languages}
             labelPrefix="Language"
+            title={(e) => e.name}
             emptyHint={<p className="empty-hint">No languages yet.</p>}
             onReorder={(languages) => onChange((prev) => ({ ...prev, languages }))}
             onRemove={(id) => onChange((prev) => ({
@@ -359,6 +382,7 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
                 <Field label="Language" value={lang.name} onChange={(v) => updateList('languages', lang.id, { name: v }, onChange)} />
                 <label>Proficiency
                   <select value={lang.proficiency} onChange={(e) => updateList('languages', lang.id, { proficiency: e.target.value }, onChange)}>
+                    <option value="">Not stated</option>
                     <option>Native</option>
                     <option>Fluent</option>
                     <option>Professional</option>
@@ -374,6 +398,12 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
 
     case 'custom': {
       const block = data.customSections.find((c) => c.sectionId === section.id);
+      const updateCustom = (content: string) => onChange((prev) => ({
+        ...prev,
+        customSections: prev.customSections.some((c) => c.sectionId === section.id)
+          ? prev.customSections.map((c) => c.sectionId === section.id ? { ...c, content } : c)
+          : [...prev.customSections, { id: uuid(), sectionId: section.id, content }],
+      }));
       return (
         <EditorShell title="Custom Section" description={desc}>
           <label className="field-full">
@@ -381,15 +411,11 @@ export function SectionEditor({ data, activeSectionId, onChange }: Props) {
             <textarea
               rows={8}
               value={block?.content ?? ''}
-              onChange={(e) => onChange((prev) => ({
-                ...prev,
-                customSections: prev.customSections.some((c) => c.sectionId === section.id)
-                  ? prev.customSections.map((c) => c.sectionId === section.id ? { ...c, content: e.target.value } : c)
-                  : [...prev.customSections, { id: uuid(), sectionId: section.id, content: e.target.value }],
-              }))}
+              onChange={(e) => updateCustom(e.target.value)}
               placeholder="Write any additional information for this section…"
             />
           </label>
+          {suggestFor({ kind: 'custom', title: section.title, content: block?.content ?? '' }, block?.content ?? '', updateCustom)}
         </EditorShell>
       );
     }

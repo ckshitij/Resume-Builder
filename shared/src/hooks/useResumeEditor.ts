@@ -12,6 +12,17 @@ export interface SaveEvent {
   resumeId: string | null;
 }
 
+/** What was open before openAsNew, so it can be undone. */
+export interface PreviousResume {
+  resumeId: string | null;
+  title: string;
+  data: ResumeData;
+  /** The content that replaced it. */
+  opened: ResumeData;
+  /** The documentKey of what replaced it. */
+  openedKey: number;
+}
+
 interface Options {
   repository: ResumeRepository;
   onSaved?: (event: SaveEvent) => void;
@@ -41,7 +52,7 @@ export function useResumeEditor({ repository, onSaved }: Options) {
     setSaved(false);
   }, []);
 
-  const save = useCallback(async (auto = false): Promise<boolean> => {
+  const save = useCallback(async (auto = false): Promise<Resume | null> => {
     setSaving(true);
     setError(null);
     const savingDocument = documentRef.current;
@@ -55,10 +66,10 @@ export function useResumeEditor({ repository, onSaved }: Options) {
         if (latest.current.data === data && latest.current.title === title) setSaved(true);
       }
       onSavedRef.current?.({ title, auto, resumeId: res.id });
-      return true;
+      return res;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Save failed');
-      return false;
+      return null;
     } finally {
       setSaving(false);
     }
@@ -141,14 +152,26 @@ export function useResumeEditor({ repository, onSaved }: Options) {
   };
 
   /** Opens content as a new resume, saving the current one first. */
-  const openAsNew = async (newTitle: string, newData: ResumeData): Promise<boolean> => {
-    if (!saved && !(await save(true))) return false;
+  const openAsNew = async (newTitle: string, newData: ResumeData): Promise<PreviousResume | null> => {
+    const current = saved ? resumeId : (await save(true))?.id;
+    if (current === undefined) return null;
     documentRef.current++;
     setResumeId(null);
     setTitle(newTitle);
     setData(newData);
     setSaved(false);
-    return true;
+    return { resumeId: current, title, data, opened: newData, openedKey: documentRef.current };
+  };
+
+  /** Goes back to the resume that openAsNew replaced, and deletes the new one if it was already saved. */
+  const undoOpen = async (previous: PreviousResume) => {
+    const created = resumeId;
+    documentRef.current++;
+    setResumeId(previous.resumeId);
+    setTitle(previous.title);
+    setData(previous.data);
+    setSaved(true);
+    if (created) await repository.delete(created);
   };
 
   const newResume = () => {
@@ -184,6 +207,7 @@ export function useResumeEditor({ repository, onSaved }: Options) {
     loadResume,
     newResume,
     openAsNew,
+    undoOpen,
     availableToAdd,
   };
 }

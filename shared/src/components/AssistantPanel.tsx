@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AssistantConversation } from '../ai/assistant';
-import { type AIConnection, recipient } from '../ai/providers';
+import { type AIConnection, recipient, freeAIWarning } from '../ai/providers';
 import type { AssistantReply } from '../ai/types';
 import { withEntryIds } from '../assistant/changes';
 import { useAITask } from '../hooks/useAITask';
@@ -19,6 +19,8 @@ interface Props {
   jobDescription: string;
   onJobDescriptionChange: (text: string) => void;
   readJobPage?: JobPageReader;
+  /** Called after every answer. */
+  onAnswer: () => void;
   onOpenImport: () => void;
   onUpdate: (updater: (prev: ResumeData) => ResumeData) => void;
   onCreate: (title: string, data: ResumeData) => Promise<boolean>;
@@ -35,8 +37,16 @@ interface Exchange {
   documentKey: number;
 }
 
+const STARTERS = [
+  'Improve my resume',
+  'What are the weakest parts of my resume?',
+  'Which roles suit my experience?',
+];
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 export function AssistantPanel({
-  connection, data, documentKey, busy, jobDescription, onJobDescriptionChange, readJobPage, onOpenImport, onUpdate, onCreate,
+  connection, data, documentKey, busy, jobDescription, onJobDescriptionChange, readJobPage, onAnswer, onOpenImport, onUpdate, onCreate,
 }: Props) {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [pending, setPending] = useState<Outgoing | null>(null);
@@ -57,6 +67,7 @@ export function AssistantPanel({
         const answer = { ...reply, draft: reply.draft && withEntryIds(reply.draft, data) };
         setExchanges((prev) => [...prev, { sent, answer, documentKey }]);
         setMessage('');
+        onAnswer();
       },
     );
     setPending(null);
@@ -71,21 +82,51 @@ export function AssistantPanel({
   };
 
   const sendMessage = () => {
-    if (message.trim() && !task.running) void send({ text: message.trim() });
+    if (!message.trim() || task.running) return;
+    // A job entered on the start screen belongs to the first message.
+    const job = started ? '' : jobDescription.trim();
+    void send({ text: message.trim(), ...(job && { jobDescription: job }) });
   };
 
   const lastDraft = exchanges.reduce((last, e, i) => (e.answer.draft ? i : last), -1);
   const started = exchanges.length > 0 || pending !== null;
+
+  const rolesWithoutDetail = data.experience.filter((e) => !e.description.trim()).length;
+
+  const composer = (
+    <form className="assistant-composer" onSubmit={(e) => { e.preventDefault(); sendMessage(); }}>
+      <textarea
+        rows={2}
+        aria-label="Message the assistant"
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            sendMessage();
+          }
+        }}
+        placeholder={started
+            ? 'e.g. Make it shorter, or: at Acme I also ran the Kafka migration'
+            : 'Ask anything about your resume, or say what to change'}
+      />
+      {task.running ? (
+        <button type="button" className="btn btn-secondary" onClick={task.cancel}>Cancel</button>
+      ) : (
+        <button type="submit" className="btn btn-primary" disabled={!message.trim()}>Send</button>
+      )}
+    </form>
+  );
 
   return (
     <div className="editor-shell assistant">
       <div className="editor-shell-header">
         <div>
           <h2>Assistant</h2>
-          <p>Builds your resume for a specific job, then refines it with you.</p>
+          <p>Improves your resume, answers questions about it, or builds it for a specific job.</p>
         </div>
         {started && (
-          <button type="button" className="btn btn-secondary btn-sm" onClick={restart}>New job</button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={restart}>Start over</button>
         )}
       </div>
 
@@ -96,6 +137,34 @@ export function AssistantPanel({
             <button type="button" className="btn-text" onClick={onOpenImport}>Import your profile first</button>
           </p>
         )}
+
+        {!started && (
+          <div className="assistant-knows">
+            <strong>What the AI knows about you</strong>
+            <p>
+              Only this resume: {count(data.experience.length, 'role', 'roles')}, {count(data.skills.length, 'skill', 'skills')},{' '}
+              {count(data.projects.length, 'project', 'projects')}, {count(data.education.length, 'education entry', 'education entries')}{' '}
+              and your summary. Tell it anything that's missing in a message.
+            </p>
+            <p>It is sent to {recipient(connection)} when you ask something, without your name, email, phone or links from Contact.
+              {freeAIWarning(connection)}</p>
+            {rolesWithoutDetail > 0 && (
+              <p>
+                {count(rolesWithoutDetail, 'role has', 'roles have')} no description, so the AI can't use what you did there.
+                Add a few points in Sections, or tell it here.
+              </p>
+            )}
+            <div className="assistant-starters">
+              {STARTERS.map((text) => (
+                <button key={text} type="button" className="btn btn-secondary btn-sm" onClick={() => void send({ text })}>{text}</button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!started && composer}
+
+        {!started && <h3 className="assistant-or">Or build it for a specific job</h3>}
 
         {!started && readJobPage && (
           <div className="job-link">
@@ -157,35 +226,14 @@ export function AssistantPanel({
           {pending && (
             <div ref={latest}>
               <SentMessage sent={pending} />
-              <p className="panel-hint">Working on it… this can take a minute.</p>
+              <p className="panel-hint">Working on it… {task.seconds}s. This can take a minute or two.</p>
             </div>
           )}
         </div>
 
         {task.error && <p className="ai-error" role="alert">{task.error}</p>}
 
-        {started && (
-          <form className="assistant-composer" onSubmit={(e) => { e.preventDefault(); sendMessage(); }}>
-            <textarea
-              rows={2}
-              aria-label="Message the assistant"
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  sendMessage();
-                }
-              }}
-              placeholder="e.g. Make it shorter, or: at Acme I also ran the Kafka migration"
-            />
-            {task.running ? (
-              <button type="button" className="btn btn-secondary" onClick={task.cancel}>Cancel</button>
-            ) : (
-              <button type="submit" className="btn btn-primary" disabled={!message.trim()}>Send</button>
-            )}
-          </form>
-        )}
+        {started && composer}
       </div>
     </div>
   );

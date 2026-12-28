@@ -1,7 +1,9 @@
 import type { AIConnection } from '@shared/ai/providers';
 import type { AIConnectionStore } from '@shared/ai/types';
+import { deviceKey } from './deviceKey';
 
 const KEY = 'aiConnection';
+const FREE_KEY = 'freeAIConnection';
 /** OWASP's recommended minimum for PBKDF2 with SHA-256. */
 const ITERATIONS = 600_000;
 
@@ -48,18 +50,44 @@ async function decrypt(saved: EncryptedConnection, passphrase: string): Promise<
   return JSON.parse(new TextDecoder().decode(data)) as AIConnection;
 }
 
+async function saveFree(connection: AIConnection) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv }, await deviceKey(), new TextEncoder().encode(JSON.stringify(connection)),
+  );
+  await chrome.storage.local.set({ [FREE_KEY]: { iv: toBase64(iv), data: toBase64(new Uint8Array(data)) } });
+}
+
+async function loadFree(): Promise<AIConnection | null> {
+  const saved = (await chrome.storage.local.get(FREE_KEY))[FREE_KEY] as { iv: string; data: string } | undefined;
+  if (!saved) return null;
+  try {
+    const data = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(saved.iv) }, await deviceKey(), fromBase64(saved.data));
+    return JSON.parse(new TextDecoder().decode(data)) as AIConnection;
+  } catch {
+    await chrome.storage.local.remove(FREE_KEY);
+    return null;
+  }
+}
+
 /**
  * The usable key lives in storage.session, which Chrome keeps in memory and clears when it closes.
  * storage.local, which is on disk, only ever holds it encrypted with the user's passphrase.
+ * The free AI's key is encrypted with this Chrome profile's own key instead, so the user signs in only once.
  */
 export const aiConnectionStore: AIConnectionStore = {
   async load() {
     const session = await chrome.storage.session.get(KEY);
     if (session[KEY]) return { connection: session[KEY] as AIConnection, locked: false };
     const local = await chrome.storage.local.get(KEY);
-    return { connection: null, locked: Boolean(local[KEY]) };
+    if (local[KEY]) return { connection: null, locked: true };
+    return { connection: await loadFree(), locked: false };
   },
   async save(connection, passphrase) {
+    if (connection.provider === 'free') {
+      await saveFree(connection);
+      return;
+    }
     if (passphrase) await chrome.storage.local.set({ [KEY]: await encrypt(connection, passphrase) });
     else await chrome.storage.local.remove(KEY);
     await chrome.storage.session.set({ [KEY]: connection });
@@ -71,6 +99,8 @@ export const aiConnectionStore: AIConnectionStore = {
     return connection;
   },
   async clear() {
+    const [session, local] = await Promise.all([chrome.storage.session.get(KEY), chrome.storage.local.get(KEY)]);
+    if (!session[KEY] && !local[KEY]) await chrome.storage.local.remove(FREE_KEY);
     await Promise.all([chrome.storage.session.remove(KEY), chrome.storage.local.remove(KEY)]);
   },
 };

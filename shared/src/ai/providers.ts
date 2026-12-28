@@ -1,6 +1,11 @@
-export type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'custom';
+/** 'free' is OpenRouter's free models, through the user's own free account. */
+export type ProviderId = 'free' | 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'custom';
 
-/** The AI service the user connected, with their own key. */
+/** Added wherever the app says what is about to be sent. Empty for the user's own key. */
+export const freeAIWarning = (connection: AIConnection) => (connection.provider === 'free'
+  ? ' The company running the free model may keep it or use it for training.' : '');
+
+/** The AI service the user connected, with a key of their own. */
 export interface AIConnection {
   provider: ProviderId;
   apiKey: string;
@@ -20,6 +25,7 @@ interface Provider {
 export const CLAUDE_MODEL = 'claude-opus-5-6';
 
 export const PROVIDERS: Record<ProviderId, Provider> = {
+  free: { label: 'Free AI', company: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', keyUrl: '' },
   anthropic: {
     label: 'Claude (Anthropic)', company: 'Anthropic', baseUrl: '',
     keyUrl: 'https://platform.claude.com/settings/keys',

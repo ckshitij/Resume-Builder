@@ -3,10 +3,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 /** Runs one cancellable request at a time and tracks its progress and error. */
 export function useAITask() {
   const [running, setRunning] = useState(false);
+  /** Seconds since the current request started. */
+  const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
 
   useEffect(() => () => controller.current?.abort(), []);
+
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
 
   const run = useCallback(async <T,>(
     task: (signal: AbortSignal) => Promise<T>,
@@ -16,6 +24,7 @@ export function useAITask() {
     const current = new AbortController();
     controller.current = current;
     setRunning(true);
+    setSeconds(0);
     setError(null);
     try {
       const result = await task(current.signal);
@@ -29,5 +38,5 @@ export function useAITask() {
 
   const cancel = useCallback(() => controller.current?.abort(), []);
 
-  return { running, error, run, cancel };
+  return { running, seconds, error, run, cancel };
 }

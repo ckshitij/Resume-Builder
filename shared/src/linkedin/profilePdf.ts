@@ -9,6 +9,7 @@ export interface PdfLine {
   right: number;
   /** Distance from the top of the document, counting earlier pages. */
   top: number;
+  page: number;
 }
 
 interface TextItem {
@@ -17,6 +18,7 @@ interface TextItem {
   left: number;
   right: number;
   top: number;
+  page: number;
 }
 
 const MAIN_HEADINGS = ['Summary', 'Experience', 'Education'];
@@ -26,6 +28,8 @@ const SIDEBAR_HEADINGS = [
 const MONTH = '(?:January|February|March|April|May|June|July|August|September|October|November|December)';
 const DATE = `(?:${MONTH} )?\\d{4}`;
 const DATE_RANGE = new RegExp(`^(${DATE})(?:\\s*[-–]\\s*(${DATE}|Present))?(?:\\s*\\(.*\\))?$`);
+/** Where the sidebar's text column ends on LinkedIn's page. */
+const SIDEBAR_RIGHT = 157;
 const DURATION = /^(?:\d+ years?)?\s*(?:\d+ months?)?$/;
 const BULLET = /^\s*[•●▪◦·*–-]\s+/;
 
@@ -52,6 +56,7 @@ async function readTextItems(bytes: Uint8Array): Promise<TextItem[]> {
           left: x,
           right: x + item.width,
           top: offset + height - y,
+          page: number,
         });
       }
       offset += height;
@@ -106,23 +111,58 @@ function bySection(lines: PdfLine[], headings: string[]): Record<string, PdfLine
   return sections;
 }
 
-/** Rejoins wrapped lines, keeping breaks the author made. */
-function joinWrapped(lines: PdfLine[], columnRight: number): string[] {
+/** Whether a line follows directly on from the one before, without a blank line between them. */
+function isAdjacent(previous: PdfLine, line: PdfLine, maxGap: number): boolean {
+  return previous.page !== line.page || line.top - previous.top < line.size * maxGap;
+}
+
+function append(text: string, next: string): string {
+  return /\w-$/.test(text) ? text + next : `${text} ${next}`;
+}
+
+/** Rejoins lines that were only broken to fit the column, keeping bullets and paragraphs apart. */
+function toParagraphs(lines: PdfLine[], columnRight: number): string[] {
   const result: string[] = [];
   lines.forEach((line, i) => {
     const previous = lines[i - 1];
-    if (previous && !BULLET.test(line.text)) {
-      const charWidth = (line.right - line.left) / Math.max(1, line.text.length);
-      const firstWord = line.text.split(' ')[0].length + 1;
-      // The next word had no room on the previous line, so this break is only a wrap.
-      if (previous.right + firstWord * charWidth > columnRight) {
-        result[result.length - 1] += ` ${line.text}`;
-        return;
-      }
+    if (!previous || BULLET.test(line.text) || !isAdjacent(previous, line, 2.4)) {
+      result.push(line.text);
+      return;
     }
-    result.push(line.text);
+    const last = result.length - 1;
+    const charWidth = (line.right - line.left) / Math.max(1, line.text.length);
+    const firstWord = line.text.split(' ')[0].length + 1;
+    const wasFull = previous.right + firstWord * charWidth > columnRight;
+    const isLong = previous.right > previous.left + (columnRight - previous.left) * 0.75;
+    const endsSentence = /[.!?:;]$/.test(previous.text);
+    const startsNew = /^\p{Lu}/u.test(line.text);
+    // People often paste text that already has line breaks, so a short line can still be mid-sentence.
+    const continues = wasFull || !startsNew || (!endsSentence && (isLong || BULLET.test(result[last])));
+    if (continues) result[last] = append(result[last], line.text);
+    else result.push(line.text);
   });
   return result;
+}
+
+/** Sidebar entries are set further apart than the lines within one. */
+function toEntries(lines: PdfLine[]): string[] {
+  const result: string[] = [];
+  lines.forEach((line, i) => {
+    const previous = lines[i - 1];
+    if (previous && previous.page === line.page && isAdjacent(previous, line, 1.5)) {
+      result[result.length - 1] = append(result[result.length - 1], line.text);
+    } else result.push(line.text);
+  });
+  return result;
+}
+
+/** A location sits right under the dates; a description starts further down. */
+function isLocationLine(line: PdfLine, date: PdfLine): boolean {
+  if (BULLET.test(line.text)) return false;
+  if (line.page === date.page) return line.top - date.top < line.size * 1.6;
+  // At the top of a new page only the wording can tell them apart.
+  return line.text.length <= 70 && !/[.:;!?]$/.test(line.text)
+    && (/^[^,]+(?:, [^,]+){1,2}$/.test(line.text) || /\b(?:Area|Region)$/.test(line.text) || /^Remote$/i.test(line.text));
 }
 
 function parseExperience(lines: PdfLine[], columnRight: number): ImportedProfile['experience'] {
@@ -161,19 +201,23 @@ function parseExperience(lines: PdfLine[], columnRight: number): ImportedProfile
 
   return blocks.map((block, i) => {
     let body = lines.slice(block.body, blocks[i + 1]?.start ?? lines.length);
-    const first = body[0]?.text ?? '';
-    const isLocation = first.length <= 70 && !BULLET.test(first) && !/[.:;!?]$/.test(first)
-      && (/^[^,]+(?:, [^,]+){1,2}$/.test(first) || /\bArea$/.test(first) || /^Remote$/i.test(first));
+    const isLocation = body.length > 0 && isLocationLine(body[0], lines[block.body - 1]);
+    const location = isLocation ? body[0].text : '';
     if (isLocation) body = body.slice(1);
+
+    const paragraphs = toParagraphs(body, columnRight);
+    // One plain line above a bullet list introduces the company or the role.
+    const hasIntro = paragraphs.length > 1 && !BULLET.test(paragraphs[0]) && BULLET.test(paragraphs[1]);
+    const intro = hasIntro && paragraphs[0].length <= 250 ? paragraphs.shift() ?? '' : '';
     return {
       company: block.company,
       position: block.position,
-      location: isLocation ? first : '',
+      location,
       startDate: toResumeDate(block.range[1]),
       endDate: block.range[2] === 'Present' ? '' : toResumeDate(block.range[2]),
       current: block.range[2] === 'Present',
-      companyDescription: '',
-      description: toBullets(joinWrapped(body, columnRight).join('\n')),
+      companyDescription: intro,
+      description: toBullets(paragraphs.join('\n')),
     };
   });
 }
@@ -204,19 +248,13 @@ function parseEducation(lines: PdfLine[]): ImportedProfile['education'] {
   });
 }
 
-/** "English (Full Professional)" may wrap inside or just before its brackets. */
-function joinLanguages(lines: PdfLine[]): string[] {
-  const result: string[] = [];
-  for (const { text } of lines) {
-    const last = result[result.length - 1];
-    if (last && (text.startsWith('(') || (last.includes('(') && !last.includes(')')))) {
-      result[result.length - 1] = `${last} ${text}`;
-    } else result.push(text);
-  }
-  return result;
-}
-
 function parseContact(lines: PdfLine[]) {
+  // An email address too long for the column carries on at the start of the next line.
+  const at = lines.findIndex((l) => /^[^\s@]+@[^\s@]+$/.test(l.text));
+  const rest = lines[at + 1];
+  const wraps = at >= 0 && rest && rest.page === lines[at].page && isAdjacent(lines[at], rest, 1.5)
+    && /^[\w.-]+$/.test(rest.text) && lines[at].right + (rest.right - rest.left) > SIDEBAR_RIGHT;
+  const email = at < 0 ? '' : lines[at].text + (wraps ? rest.text : '');
   // Long addresses wrap mid-word, so links are matched with the line breaks removed.
   const joined = lines.map((l) => l.text).join('');
   const github = joined.match(/(?:https?:\/\/)?(?:www\.)?github\.com\/[\w-]+/i)?.[0] ?? '';
@@ -224,7 +262,7 @@ function parseContact(lines: PdfLine[]) {
     .find((url) => url && !/github\.com/i.test(url));
   return {
     linkedIn: joined.match(/linkedin\.com\/in\/[^\s(]+/i)?.[0] ?? '',
-    email: lines.map((l) => l.text).find((text) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) ?? '',
+    email: /\.[^.]{2,}$/.test(email) ? email : '',
     phone: joined.match(/(\+?[\d(][\d\s().-]{6,}\d)\s*\((?:Mobile|Home|Work)\)/)?.[1] ?? '',
     website: site ?? '',
     github,
@@ -247,7 +285,6 @@ export function parseProfileItems(items: TextItem[]): ImportedProfile | null {
   if (!contact.linkedIn || (!main['Experience'] && !main['Education'])) return null;
 
   const right = Math.max(...mainLines.map((l) => l.right));
-  const sideRight = Math.max(...sideLines.map((l) => l.right));
   const experience = parseExperience(main['Experience'] ?? [], right);
   // Finding the heading but no roles means the layout has changed.
   if (main['Experience']?.length && experience.length === 0) return null;
@@ -261,28 +298,36 @@ export function parseProfileItems(items: TextItem[]): ImportedProfile | null {
       ...contact,
       fullName: name,
       location: underName.length > 1 ? underName[underName.length - 1].text : '',
-      summary: joinWrapped(main['Summary'] ?? [], right).join('\n')
+      summary: toParagraphs(main['Summary'] ?? [], right).join('\n')
         || underName.slice(0, -1).map((l) => l.text).join(' '),
     },
     experience,
     education: parseEducation(main['Education'] ?? []),
-    skills: (side['Top Skills'] ?? []).map((l) => l.text),
+    skills: toEntries(side['Top Skills'] ?? []),
     projects: [],
-    certifications: joinWrapped(side['Certifications'] ?? [], sideRight).map((name) => ({ name, issuer: '', date: '', url: '' })),
-    languages: joinLanguages(side['Languages'] ?? []).map((text) => {
+    certifications: toEntries(side['Certifications'] ?? []).map((name) => ({ name, issuer: '', date: '', url: '' })),
+    languages: toEntries(side['Languages'] ?? []).map((text) => {
       const [, language, level] = text.match(/^(.*?)(?:\s*\((.*)\))?$/) ?? [];
-      return { name: language ?? text, proficiency: toProficiency(level) };
+      const name = language ?? text;
+      return { name: name.charAt(0).toUpperCase() + name.slice(1), proficiency: toProficiency(level) };
     }),
   };
 }
 
-/** Reads a LinkedIn "Save to PDF" file on this device. Null means it isn't one we can read. */
-export async function readProfilePdf(file: File): Promise<ImportedProfile | null> {
+export interface LocalPdf {
+  /** Null when the file isn't a LinkedIn profile we can read. */
+  profile: ImportedProfile | null;
+  /** True when every page is only an image, as when a PDF is printed to PDF again. */
+  imageOnly: boolean;
+}
+
+/** Reads a LinkedIn "Save to PDF" file on this device. */
+export async function readProfilePdf(file: File): Promise<LocalPdf> {
   let items: TextItem[];
   try {
     items = await readTextItems(new Uint8Array(await file.arrayBuffer()));
   } catch {
-    return null;
+    return { profile: null, imageOnly: false };
   }
-  return parseProfileItems(items);
+  return { profile: items.length ? parseProfileItems(items) : null, imageOnly: items.length === 0 };
 }

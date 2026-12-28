@@ -6,9 +6,10 @@ interface ToastProps {
   type?: 'error' | 'success' | 'info';
   onClose: () => void;
   duration?: number;
+  action?: { label: string; disabled: boolean; onClick: () => void };
 }
 
-export function Toast({ message, type = 'info', onClose, duration = 4000 }: ToastProps) {
+export function Toast({ message, type = 'info', onClose, duration = 4000, action }: ToastProps) {
   useEffect(() => {
     const timer = setTimeout(onClose, duration);
     return () => clearTimeout(timer);
@@ -22,6 +23,9 @@ export function Toast({ message, type = 'info', onClose, duration = 4000 }: Toas
         </span>
       )}
       <span className="toast-message">{message}</span>
+      {action && (
+        <button type="button" className="btn btn-secondary btn-sm" disabled={action.disabled} onClick={action.onClick}>{action.label}</button>
+      )}
       <button type="button" className="toast-close" onClick={onClose} aria-label="Dismiss">×</button>
     </div>
   );

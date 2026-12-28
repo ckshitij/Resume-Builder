@@ -48,7 +48,7 @@ export function toProficiency(value = ''): string {
   if (v.includes('full professional')) return 'Fluent';
   if (v.includes('limited')) return 'Intermediate';
   if (v.includes('elementary')) return 'Basic';
-  return 'Professional';
+  return v ? 'Professional' : '';
 }
 
 /** Websites look like "[PORTFOLIO:https://a.dev,OTHER:https://github.com/a]". */

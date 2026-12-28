@@ -7,11 +7,14 @@ export function useAIConnection(store?: AIConnectionStore) {
   /** True when an encrypted key is saved and needs the passphrase. */
   const [locked, setLocked] = useState(false);
 
+  /** False until the saved connection has been looked up. */
+  const [ready, setReady] = useState(false);
+
   useEffect(() => {
     store?.load().then((state) => {
       setConnection(state.connection);
       setLocked(state.locked);
-    }).catch(() => undefined);
+    }).catch(() => undefined).finally(() => setReady(true));
   }, [store]);
 
   const connect = useCallback(async (next: AIConnection, passphrase: string | null) => {
@@ -28,9 +31,10 @@ export function useAIConnection(store?: AIConnectionStore) {
 
   const disconnect = useCallback(async () => {
     await store?.clear();
-    setConnection(null);
-    setLocked(false);
+    const state = await store?.load();
+    setConnection(state?.connection ?? null);
+    setLocked(state?.locked ?? false);
   }, [store]);
 
-  return { connection, locked, connect, unlock, disconnect };
+  return { connection, locked, ready, connect, unlock, disconnect };
 }

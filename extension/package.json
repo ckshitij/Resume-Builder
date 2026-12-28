@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "test:linkedin": "node tests/linkedin-pdf.mjs",
+    "test:free-ai": "node tests/free-ai.mjs",
     "test:pdf": "node tests/pdf-text.mjs",
     "package:store": "bash scripts/package-store.sh"
   },

@@ -8,8 +8,8 @@ Local-first resume editor using the shared React UI from `../shared`.
 - Auto-save to **IndexedDB** (data stays on your device)
 - List, load, and delete saved resumes
 - PDF export via browser print (WYSIWYG)
-- **AI assistant** (optional): builds a resume from a job link or pasted description and refines it in conversation, reviewed change by change
-- **Import**: LinkedIn profile PDF or data export (ZIP/CSV), parsed locally without AI. With an AI service connected, also other PDFs and pasted text
+- **AI assistant** (optional): improves the resume and answers questions about it, or builds a resume from a job link or pasted description and refines it in conversation, reviewed change by change
+- **Import**: **Continue with LinkedIn** opens LinkedIn beside the app, and dropping the saved PDF anywhere creates the resume, with undo. Takes a LinkedIn profile PDF or data export (ZIP/CSV), parsed locally without AI. With an AI service connected, also other PDFs and pasted text
 
 ## Development
 
@@ -31,9 +31,12 @@ While developing, `npm run dev` watches and rebuilds. Click **Reload** on the ex
 npx playwright install chromium   # first time only
 npm run build
 npm run test:pdf
+npm run test:linkedin
 ```
 
 `test:pdf` exports a PDF from every template and checks the text an ATS parser would read from it: contact details, headings, section order, and separated skills.
+
+`test:linkedin` checks the LinkedIn PDF reader against the spacing, wrapping and page breaks of a real LinkedIn PDF, with invented content. It needs no browser.
 
 ## Production / Chrome Web Store
 
@@ -69,9 +72,10 @@ See **[CHROME_WEB_STORE.md](./CHROME_WEB_STORE.md)** for store description, perm
 2. Edit your resume — changes auto-save locally every 2 seconds
 3. Set the **Resume name** in the header or on the **Saved** tab
 4. Open the **Saved** tab to switch or delete resumes
-5. On the **AI** tab, choose Claude, OpenAI, Google Gemini, OpenRouter or another OpenAI-compatible service and enter your own API key. A local Ollama server uses `http://localhost:11434/v1`
-6. On the **Import** tab, choose your LinkedIn ZIP or PDF. It always creates a new resume
-7. Click **PDF** — allow pop-ups if prompted, then choose **Save as PDF** in the print dialog
+5. On the **AI** tab, click **Turn on free AI** and sign in to OpenRouter. Or open **Use your own AI key instead** and choose Claude, OpenAI, Google Gemini, OpenRouter or another OpenAI-compatible service and enter your own API key. A local Ollama server uses `http://localhost:11434/v1`
+6. In a section, type rough notes (optional) and click **Improve with AI** for versions to choose from
+7. On the **Import** tab, click **Continue with LinkedIn**, or drop your LinkedIn ZIP or PDF anywhere on the page. It always creates a new resume
+8. Click **PDF** — allow pop-ups if prompted, then choose **Save as PDF** in the print dialog
 
 ## Architecture
 
@@ -83,15 +87,18 @@ See **[CHROME_WEB_STORE.md](./CHROME_WEB_STORE.md)** for store description, perm
 | AI services, prompts, schemas | `../shared/src/ai` |
 | LinkedIn PDF and export parsers | `../shared/src/linkedin` |
 | Draft comparison | `../shared/src/assistant` |
+| LinkedIn window | `src/linkedInWindow.ts` (opens it only; the page is never read) |
 | Job link reading | `src/jobPage.ts`, text extraction in `../shared/src/job` |
 | Interface theme | `../shared/src/theme.css` (kept out of `App.css`, which is copied into exported PDFs) |
 | App icon | `icons/icon.svg`; the PNG sizes are rendered from it, with a simpler drawing at 16px |
+| Free AI sign-in | `src/freeSignIn.ts`, with model choice in `../shared/src/ai/freeAI.ts` |
 | API key storage | `src/storage/aiConnectionStore.ts` |
 | Service worker | `src/background.ts` — opens side panel on icon click |
 
 ## Security
 
 - API keys live in `chrome.storage.session` (memory only). If the user chooses to remember one, `chrome.storage.local` holds it encrypted with AES-256-GCM, using a key derived from their passphrase (PBKDF2-SHA256, 600,000 iterations)
+- The free AI signs in with OAuth and PKCE, so there is no shared key or server. Its key asks for a $1 limit and a 90-day expiry, and only free models are requested. It is saved with AES-256-GCM under a non-extractable key in IndexedDB (`src/storage/deviceKey.ts`). This stops the key being read from a copied settings file, but not by someone who controls the Chrome profile
 - Keys go only to the chosen service, in a header. AI requests refuse redirects and send no cookies or referrer
 - The content security policy allows only bundled scripts, no frames, and connections only over HTTPS or to this computer
 - AI output is treated as untrusted: it is checked against a schema, shown as plain text, and applied only after review

@@ -38,6 +38,9 @@ export const PROFILE_SCHEMA = object({
   }),
 });
 
+/** Mirrors Suggestions. */
+export const SUGGESTIONS_SCHEMA = object({ options: strings, question: str });
+
 /** Mirrors AssistantReply. */
 export const ASSISTANT_SCHEMA = object({
   reply: str,

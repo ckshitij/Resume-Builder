@@ -40,15 +40,28 @@
 
   <h2>Optional AI features</h2>
   <p>
-    AI features are off until you choose an AI service and enter your own API key. You can choose Anthropic (Claude), OpenAI,
+    AI features are off until you turn on the free AI or enter your own API key. The free AI uses OpenRouter, through a free account of your own.
+    With your own key you can choose Anthropic (Claude), OpenAI,
     Google (Gemini), OpenRouter, or another service whose address you enter. When you use AI features, the Extension sends data
     directly from your browser to <strong>the service you chose</strong>, and only when you press a button that starts a request:
   </p>
   <ul>
     <li><strong>The AI assistant</strong> sends your summary, work experience, education, skills, projects, certifications and languages, plus the job descriptions and messages you enter. The fields in your Contact section are not sent. The conversation is kept only while the Extension's tab is open.</li>
+    <li><strong>Suggestions inside a section</strong> send the same resume content, plus the job description on the AI tab and what you type for the AI. In a custom section, that section's text is sent too.</li>
     <li><strong>Importing pasted text, or a PDF that the Extension cannot read by itself,</strong> sends that text or document, including any contact details in it. You can also choose to have AI re-read a LinkedIn PDF.</li>
     <li><strong>Connecting</strong> sends your key to the service to check that it works.</li>
   </ul>
+  <h3>Free AI</h3>
+  <p>
+    <strong>Turn on free AI</strong> opens OpenRouter's own page, where you sign in and approve a key for the Extension. The Extension does not see your
+    OpenRouter password or email. Your requests then go to OpenRouter, which passes them to a company running a free model. The Extension asks first for companies
+    that do not keep or train on your text. If none of those is available or answers within a few seconds, it uses others, and <strong>those companies may keep what you send or use it for training</strong>.
+    The Extension uses only free models. The key is saved on your device, encrypted with a key held by your Chrome profile, so that you sign in only once.
+    <strong>Sign out of free AI</strong> on the AI tab removes it from your device. You can also delete the key itself in your
+    <a href="https://openrouter.ai/settings/keys">OpenRouter settings</a>.
+  </p>
+
+  <h3>Your own API key</h3>
   <p>
     By default your API key is kept only in memory and is forgotten when Chrome closes. If you choose to remember it, it is saved on your
     device encrypted with a passphrase that only you know and that is never stored. The key is sent only to the service you chose.
@@ -59,7 +72,7 @@
     <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>,
     <a href="https://openai.com/policies/privacy-policy/">OpenAI</a>,
     <a href="https://policies.google.com/privacy">Google</a>,
-    <a href="https://openrouter.ai/privacy">OpenRouter</a>. OpenRouter passes requests on to the company that runs the model you pick.
+    <a href="https://openrouter.ai/privacy">OpenRouter</a>. OpenRouter passes requests on to the company that runs the model.
   </p>
 
   <h2>Job links</h2>
@@ -71,7 +84,7 @@
 
   <h2>LinkedIn import</h2>
   <p>
-    The Extension does not connect to LinkedIn or read LinkedIn pages. It reads only files or text you provide.
+    The Extension can open LinkedIn in a separate window so that you can log in and save your profile as a PDF. It cannot see your login or read LinkedIn pages. It reads only files or text you provide.
     LinkedIn data export files (ZIP or CSV) and LinkedIn profile PDFs in English are processed on your device and are not sent anywhere, unless you ask AI to read the PDF.
   </p>
 
@@ -98,6 +111,7 @@
   <h2>Permissions</h2>
   <ul>
     <li><strong>storage</strong> — required to save data locally in the browser, including your AI connection if you add one</li>
+    <li><strong>identity</strong> — opens OpenRouter's sign-in page when you turn on the free AI. The Extension does not read your Google account or Chrome profile</li>
     <li><strong>sidePanel</strong> — opens the resume editor in Chrome’s side panel</li>
     <li><strong>Access to a website (optional)</strong> — asked for only when you enter a job link, for that one site, and given up after the page is read</li>
   </ul>

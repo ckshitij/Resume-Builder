@@ -1,4 +1,5 @@
 import { generateWithClaude } from './claude';
+import { generateWithFreeAI } from './freeChat';
 import { generateWithOpenAICompatible } from './openaiCompatible';
 import type { AIConnection } from './providers';
 
@@ -42,23 +43,36 @@ export function matchesSchema(value: unknown, schema: SchemaNode): boolean {
   }
 }
 
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''));
+  } catch {
+    return undefined;
+  }
+}
+
+function generate(connection: AIConnection, request: ChatRequest): Promise<ChatTurn> {
+  switch (connection.provider) {
+    case 'anthropic': return generateWithClaude(connection, request);
+    case 'free': return generateWithFreeAI(connection, request);
+    default: return generateWithOpenAICompatible(connection, request);
+  }
+}
+
 /** Asks the connected model for JSON, and checks it before returning it. */
 export async function generateJson<T>(
   connection: AIConnection,
   request: ChatRequest,
 ): Promise<{ value: T; turn: ChatTurn }> {
-  const turn = connection.provider === 'anthropic'
-    ? await generateWithClaude(connection, request)
-    : await generateWithOpenAICompatible(connection, request);
-
-  let value: unknown;
-  try {
-    value = JSON.parse(turn.text.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''));
-  } catch {
-    value = undefined;
+  // Free models vary, so an unusable answer gets one more try, often from another model.
+  for (let attempt = connection.provider === 'free' ? 2 : 1; ; attempt--) {
+    const turn = await generate(connection, request);
+    const value = parseJson(turn.text);
+    if (matchesSchema(value, request.schema)) return { value: value as T, turn };
+    if (attempt <= 1) {
+      throw new Error(connection.provider === 'free'
+        ? 'The free AI returned an answer this app could not use. Please try again.'
+        : 'The model returned an answer this app could not use. Please try again, or choose another model.');
+    }
   }
-  if (!matchesSchema(value, request.schema)) {
-    throw new Error('The model returned an answer this app could not use. Please try again, or choose another model.');
-  }
-  return { value: value as T, turn };
 }

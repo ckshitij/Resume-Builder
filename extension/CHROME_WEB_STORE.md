@@ -45,15 +45,16 @@ FEATURES
 • PDF export — download a print-ready PDF that matches your preview
 • Auto-save — your work is saved locally every few seconds
 • Multiple resumes — create, switch, and delete saved resumes
-• LinkedIn import — start from your LinkedIn profile PDF or data export, read on your device with no AI needed
-• AI assistant (optional) — share a job link or paste the description, and AI builds your resume for it. Refine it in conversation and review every change before applying it. Works with your own Claude, OpenAI, Google Gemini or OpenRouter key, billed by that service
+• LinkedIn import — log in to LinkedIn beside the app, save your profile as a PDF and drop it in. Data exports work too. Everything is read on your device with no AI needed
+• AI suggestions (optional) — turn rough notes into a polished summary, role or project, and choose the version you like
+• AI assistant (optional) — share a job link or paste the description, and AI builds your resume for it. Refine it in conversation and review every change before applying it. Start free with an OpenRouter account (no key or card, daily limit), or use your own Claude, OpenAI, Google Gemini or OpenRouter key, billed by that service
 
 PRIVACY FIRST
-• No account or sign-up required
+• No account or sign-up required for the resume builder. The optional free AI uses a free OpenRouter account
 • Resume data is stored locally in your browser (IndexedDB)
 • Your content is never uploaded to our servers
-• If you turn on AI features, the content you submit goes directly from your browser to the AI service you choose
-• Your API key is kept in memory, or encrypted with your passphrase if you choose to save it
+• If you turn on AI features, the content you submit goes directly from your browser to the AI service you choose. Free models may keep it or use it for training
+• Your API key is kept in memory, or encrypted with your passphrase if you choose to save it. The free AI's key is saved encrypted on your device
 • We do not sell user data
 
 HOW TO USE
@@ -98,7 +99,8 @@ Help users create, edit, and export professional resumes in the browser.
 
 | Permission | Justification |
 |---|---|
-| `storage` | Save resume data, and the user's own AI service key if they add one (in memory, or encrypted with their passphrase), locally in the browser. |
+| `storage` | Save resume data, and the user's own AI service key if they add one (in memory, or encrypted), locally in the browser. |
+| `identity` | Open OpenRouter's sign-in page (`launchWebAuthFlow`, OAuth with PKCE) when the user turns on the free AI. The user's Google account and Chrome profile are not read. |
 | Optional access to `https://*/*` | Never requested at install. When the user enters a job link, Chrome asks for access to that one site. The extension reads the page once, without cookies, to get the job description, then gives the access up. Job postings can be on any company's site, so the sites cannot be listed in advance. |
 | `sidePanel` | Display the resume editor and live preview in Chrome's side panel. |
 
@@ -110,7 +112,7 @@ Help users create, edit, and export professional resumes in the browser.
 
 ### Data disclosure
 
-Optional AI features send resume content to the AI service the user chooses, at their request. In the dashboard's data usage form, declare **Personally identifiable information** and **Authentication information** (the user's API key).
+Optional AI features send resume content to the AI service the user chooses, at their request. In the dashboard's data usage form, declare **Personally identifiable information** and **Authentication information** (the user's API key, or the key OpenRouter issues when they sign in).
 
 ### Remote code
 

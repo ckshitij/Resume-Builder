@@ -2267,7 +2267,6 @@ button.active,
 .ai-block .panel-hint { margin: 8px 0 0; }
 .ai-block h3 + .panel-hint { margin: 0 0 10px; }
 .ai-block .panel-hint + .btn { margin-top: 10px; }
-.ai-block input[hidden] + .btn { margin-top: 10px; }
 .ai-block a { color: var(--primary); }
 
 .ai-field {
@@ -2311,9 +2310,6 @@ button.active,
 
 .ai-error { margin: 8px 0; font-size: 0.8rem; color: #b91c1c; overflow-wrap: anywhere; }
 
-.import-steps { margin: 0 0 10px; padding-left: 18px; font-size: 0.8rem; line-height: 1.5; }
-.import-steps li { margin-bottom: 4px; }
-.import-dragging { border: 2px dashed var(--primary); background: var(--primary-light); }
 details.ai-block > summary { cursor: pointer; font-size: 0.8rem; font-weight: 600; }
 details.ai-block[open] > summary { margin-bottom: 10px; }
 .ai-block .ai-before { margin: 8px 0 0; line-height: 1.45; }

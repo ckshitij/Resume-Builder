@@ -29,6 +29,8 @@ async function call(connection: AIConnection, path: string, init: RequestInit = 
       : `Could not reach ${name}. Check your internet connection.`);
   }
   const body = await response.json().catch(() => null);
+  // The answer can still be on its way when the request is stopped.
+  init.signal?.throwIfAborted();
   if (response.ok) return body;
 
   // Google wraps its error object in an array.
@@ -67,26 +69,31 @@ interface Completion {
   choices?: { finish_reason?: string; message?: { content?: string | null; refusal?: string | null } }[];
 }
 
+export function toMessages({ system, turns, schema }: Pick<ChatRequest, 'system' | 'turns' | 'schema'>) {
+  return [
+    // Repeated in the prompt for services that ignore or lack response_format.
+    { role: 'system', content: `${system}\n\nRespond with only a JSON object that matches this JSON Schema:\n${JSON.stringify(schema)}` },
+    ...turns.map(({ role, text }) => ({ role, content: text })),
+  ];
+}
+
+export const toResponseFormat = (schema: ChatRequest['schema']) =>
+  ({ type: 'json_schema', json_schema: { name: 'answer', strict: true, schema } });
+
 export async function generateWithOpenAICompatible(
   connection: AIConnection,
   { system, turns, schema, signal }: ChatRequest,
 ): Promise<ChatTurn> {
   const body = {
     model: connection.model,
-    messages: [
-      // Repeated in the prompt for services that ignore or lack response_format.
-      { role: 'system', content: `${system}\n\nRespond with only a JSON object that matches this JSON Schema:\n${JSON.stringify(schema)}` },
-      ...turns.map(({ role, text }) => ({ role, content: text })),
-    ],
+    messages: toMessages({ system, turns, schema }),
   };
   const send = (extra: object) =>
     call(connection, '/chat/completions', { method: 'POST', body: JSON.stringify({ ...body, ...extra }), signal });
 
   let completion: Completion;
   try {
-    completion = await send({
-      response_format: { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema } },
-    }) as Completion;
+    completion = await send({ response_format: toResponseFormat(schema) }) as Completion;
   } catch (error) {
     const unsupported = error instanceof ApiError && [400, 422].includes(error.status)
       && /response_format|json_schema|schema|structured/i.test(error.detail);

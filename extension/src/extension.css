@@ -1,7 +1,50 @@
-/* Full-tab extension: desktop layout (sidebar + editor + preview) */
-.app-extension {
-  height: 100vh;
-  overflow: hidden;
+/* Sidebar, editor and preview side by side. Narrower windows and the side panel show Edit and Preview tabs instead. */
+@media (min-width: 1000px) {
+  .app-extension {
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .app-extension .mobile-tabs {
+    display: none !important;
+  }
+
+  .app-extension .workspace {
+    display: grid !important;
+    grid-template-columns: 280px minmax(0, 1fr) minmax(380px, 40vw) !important;
+    grid-template-rows: unset !important;
+    height: calc(100vh - 64px) !important;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .app-extension .workspace.preview-expanded {
+    grid-template-columns: 280px minmax(320px, 1fr) minmax(480px, 45vw) !important;
+  }
+
+  .app-extension .sidebar-left {
+    max-height: none !important;
+    height: 100% !important;
+    display: flex !important;
+  }
+
+  .app-extension .editor-main {
+    display: block !important;
+    height: 100% !important;
+    max-height: calc(100vh - 64px) !important;
+  }
+
+  .app-extension .preview-pane-wrapper {
+    display: flex !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: calc(100vh - 64px) !important;
+  }
+
+  .app-extension .sidebar-left.mobile-hidden,
+  .app-extension .editor-main.mobile-hidden {
+    display: flex !important;
+  }
 }
 
 .app-extension .header-center {
@@ -21,47 +64,6 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
-}
-
-.app-extension .mobile-tabs {
-  display: none !important;
-}
-
-.app-extension .workspace {
-  display: grid !important;
-  grid-template-columns: 280px minmax(0, 1fr) minmax(380px, 40vw) !important;
-  grid-template-rows: unset !important;
-  height: calc(100vh - 64px) !important;
-  flex: 1;
-  min-height: 0;
-}
-
-.app-extension .workspace.preview-expanded {
-  grid-template-columns: 280px minmax(320px, 1fr) minmax(480px, 45vw) !important;
-}
-
-.app-extension .sidebar-left {
-  max-height: none !important;
-  height: 100% !important;
-  display: flex !important;
-}
-
-.app-extension .editor-main {
-  display: block !important;
-  height: 100% !important;
-  max-height: calc(100vh - 64px) !important;
-}
-
-.app-extension .preview-pane-wrapper {
-  display: flex !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  max-height: calc(100vh - 64px) !important;
-}
-
-.app-extension .sidebar-left.mobile-hidden,
-.app-extension .editor-main.mobile-hidden {
-  display: flex !important;
 }
 
 .app-extension .saved-panel-rename {

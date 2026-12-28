@@ -110,7 +110,7 @@ export function ATSTemplate({ data }: TemplateProps) {
             return (
               <section key={section.id}>
                 <h2 style={{ borderColor: primaryColor, color: primaryColor }}>{section.title}</h2>
-                <p>{data.languages.map((l) => `${l.name} (${l.proficiency})`).join(', ')}</p>
+                <p>{data.languages.map((l) => (l.proficiency ? `${l.name} (${l.proficiency})` : l.name)).join(', ')}</p>
               </section>
             );
           case 'custom': {
@@ -299,7 +299,7 @@ function SectionBlock({
       return (
         <section key={section.id}>
           {h2}
-          <p>{data.languages.map((l) => `${l.name} (${l.proficiency})`).join(', ')}</p>
+          <p>{data.languages.map((l) => (l.proficiency ? `${l.name} (${l.proficiency})` : l.name)).join(', ')}</p>
         </section>
       );
     case 'custom': {

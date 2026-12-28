@@ -7,9 +7,13 @@ import type {
 export interface AIConnectionStore {
   /** locked means a saved connection is waiting for its passphrase. */
   load(): Promise<{ connection: AIConnection | null; locked: boolean }>;
-  /** Without a passphrase the connection lasts only until the browser closes. */
+  /**
+   * Without a passphrase the connection lasts only until the browser closes.
+   * The free AI's key is different: it is kept, encrypted, because it can't spend more than its small limit.
+   */
   save(connection: AIConnection, passphrase: string | null): Promise<void>;
   unlock(passphrase: string): Promise<AIConnection>;
+  /** Removes the current connection. A free sign-in made earlier may then become current again. */
   clear(): Promise<void>;
 }
 
@@ -36,6 +40,21 @@ export interface ResumeDraft {
   experience: Experience[];
   skills: string[];
   projects: Project[];
+}
+
+/** The text a suggestion is for. */
+export type SuggestionTarget =
+  | { kind: 'summary' }
+  | { kind: 'skills' }
+  | { kind: 'experience'; id: string }
+  | { kind: 'project'; id: string }
+  | { kind: 'custom'; title: string; content: string };
+
+export interface Suggestions {
+  /** Alternative versions of the text, or for skills the ones to add. */
+  options: string[];
+  /** A fact that would make the text stronger, asked as a question. May be empty. */
+  question: string;
 }
 
 export interface AssistantReply {
