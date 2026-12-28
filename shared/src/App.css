@@ -7,7 +7,7 @@
 body {
   margin: 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: #eef1f6;
+  background: #f1efea;
   color: #0f172a;
 }
 
@@ -78,8 +78,8 @@ button:disabled {
 
 button.active,
 .template-btn.active {
-  border-color: #2563eb;
-  background: #eff6ff;
+  border-color: #1b2a4a;
+  background: #f3eee2;
 }
 
 .error-banner {
@@ -103,7 +103,7 @@ button.active,
 }
 
 .sidebar-left {
-  background: #f8fafc;
+  background: #faf9f6;
   border-right: 1px solid #e2e8f0;
   overflow: hidden;
   padding: 14px;
@@ -125,7 +125,7 @@ button.active,
   overflow-y: auto;
   padding: 20px 24px;
   min-width: 0;
-  background: #eef1f6;
+  background: #f1efea;
 }
 
 .preview-pane-wrapper {
@@ -136,7 +136,7 @@ button.active,
 }
 
 .preview-pane {
-  background: #d4dae3;
+  background: #dfdbd2;
   border-left: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
@@ -209,7 +209,7 @@ button.active,
 }
 
 .section-item.active {
-  border-color: #2563eb;
+  border-color: #1b2a4a;
 }
 
 .section-item.disabled {
@@ -704,11 +704,11 @@ button.active,
 /* ─── Enhanced UI ─── */
 
 :root {
-  --primary: #2563eb;
-  --primary-light: #eff6ff;
-  --border: #e2e8f0;
+  --primary: #1b2a4a;
+  --primary-light: #f3eee2;
+  --border: #e4dfd4;
   --surface: #ffffff;
-  --muted: #64748b;
+  --muted: #5f6675;
   --radius: 10px;
   --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
   --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.1);
@@ -743,7 +743,7 @@ button.active,
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  background: none;
   color: #fff;
   display: flex;
   align-items: center;
@@ -775,13 +775,13 @@ button.active,
   padding: 8px 12px;
   min-width: 200px;
   font-size: 0.9rem;
-  background: #f8fafc;
+  background: #faf9f6;
 }
 
 .title-input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px rgba(27, 42, 74, 0.15);
 }
 
 .save-pill {
@@ -792,7 +792,7 @@ button.active,
   color: var(--muted);
   padding: 4px 10px;
   border-radius: 20px;
-  background: #f1f5f9;
+  background: #f1eee7;
 }
 
 .save-dot {
@@ -804,7 +804,7 @@ button.active,
 
 .save-pill.saved .save-dot { background: #22c55e; }
 .save-pill.unsaved .save-dot { background: #f59e0b; }
-.save-pill.saving .save-dot { background: #3b82f6; animation: pulse 1s infinite; }
+.save-pill.saving .save-dot { background: #c08a35; animation: pulse 1s infinite; }
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }
@@ -832,11 +832,11 @@ button.active,
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: #2b4170;
 }
 
 .btn-secondary {
-  background: #f8fafc;
+  background: #faf9f6;
 }
 
 .btn-ghost {
@@ -886,7 +886,7 @@ button.active,
   display: flex;
   gap: 4px;
   padding: 8px;
-  background: #f1f5f9;
+  background: #f1eee7;
   border-radius: var(--radius);
   margin-bottom: 12px;
 }
@@ -953,7 +953,7 @@ button.active,
 
 .section-item.active {
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 2px rgba(27, 42, 74, 0.12);
 }
 
 .section-item.disabled { opacity: 0.5; }
@@ -976,7 +976,7 @@ button.active,
 .drag-handle:hover,
 .drag-handle:focus-visible {
   color: var(--primary);
-  background: #f1f5f9;
+  background: #f1eee7;
 }
 
 .drag-handle:active {
@@ -996,7 +996,7 @@ button.active,
 .section-item.drag-over,
 .entry-card.drag-over {
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 2px rgba(27, 42, 74, 0.15);
 }
 
 .entry-card-title {
@@ -1032,7 +1032,7 @@ button.active,
 
 .hidden-badge {
   font-size: 0.65rem;
-  background: #f1f5f9;
+  background: #f1eee7;
   color: var(--muted);
   padding: 1px 6px;
   border-radius: 4px;
@@ -1053,7 +1053,7 @@ button.active,
   padding: 5px 10px;
   border-radius: 20px;
   border: 1px dashed var(--border);
-  background: #f8fafc;
+  background: #faf9f6;
   font-size: 0.75rem;
   color: var(--primary);
 }
@@ -1137,7 +1137,7 @@ button.active,
 
 .template-preview {
   height: 48px;
-  background: #f8fafc;
+  background: #faf9f6;
   border-radius: 6px;
   margin-bottom: 6px;
   overflow: hidden;
@@ -1246,7 +1246,7 @@ button.active,
   padding: 4px 10px;
   border-radius: 20px;
   border: 1px solid var(--border);
-  background: #f8fafc;
+  background: #faf9f6;
   font-size: 0.7rem;
   font-weight: 500;
   color: var(--muted);
@@ -1323,7 +1323,7 @@ button.active,
 
 .size-preview {
   padding: 12px;
-  background: #f8fafc;
+  background: #faf9f6;
   border: 1px solid var(--border);
   border-radius: 8px;
   color: #334155;
@@ -1431,7 +1431,7 @@ button.active,
   display: flex;
   gap: 10px;
   padding: 10px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1eee7;
   font-size: 0.8rem;
 }
 
@@ -1467,7 +1467,7 @@ button.active,
   align-items: flex-start;
   padding: 20px 24px;
   border-bottom: 1px solid var(--border);
-  background: #fafbfc;
+  background: #fcfbf8;
 }
 
 .editor-shell-header h2 {
@@ -1531,7 +1531,7 @@ button.active,
   border: 1px solid var(--border);
   border-radius: 8px;
   font: inherit;
-  background: #fafbfc;
+  background: #fcfbf8;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
@@ -1540,7 +1540,7 @@ button.active,
 .editor-shell-body select:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(27, 42, 74, 0.12);
   background: #fff;
 }
 
@@ -1549,7 +1549,7 @@ button.active,
   border-radius: var(--radius);
   padding: 16px;
   margin-bottom: 12px;
-  background: #fafbfc;
+  background: #fcfbf8;
 }
 
 .entry-card-header {
@@ -1599,7 +1599,7 @@ button.active,
   font-size: 0.82rem;
   font-weight: 600;
   border: 1.5px solid var(--primary);
-  background: rgba(37, 99, 235, 0.08);
+  background: rgba(27, 42, 74, 0.08);
   border-radius: 6px;
 }
 
@@ -1611,7 +1611,7 @@ button.active,
   border: 1px solid var(--border);
   border-radius: 8px;
   font: inherit;
-  background: #fafbfc;
+  background: #fcfbf8;
   color: #334155;
   cursor: pointer;
 }
@@ -1619,7 +1619,7 @@ button.active,
 .date-input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(27, 42, 74, 0.12);
   background: #fff;
 }
 
@@ -1652,13 +1652,13 @@ button.active,
   border: 1px solid var(--border);
   border-radius: 8px;
   font: inherit;
-  background: #fafbfc;
+  background: #fcfbf8;
 }
 
 .url-field input[type='url']:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(27, 42, 74, 0.12);
   background: #fff;
 }
 
@@ -1711,20 +1711,20 @@ button.active,
   border-radius: 8px;
   font: inherit;
   font-size: 0.82rem;
-  background: #fafbfc;
+  background: #fcfbf8;
   color: #334155;
 }
 
 .location-control:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(27, 42, 74, 0.12);
   background: #fff;
 }
 
 .location-control:disabled {
   opacity: 0.55;
-  background: #f1f5f9;
+  background: #f1eee7;
 }
 
 .location-remote-check {
@@ -1805,7 +1805,7 @@ button.active,
 }
 
 .ui-checkbox input:focus-visible + .ui-checkbox-box {
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 0 0 3px rgba(27, 42, 74, 0.2);
 }
 
 .ui-checkbox:hover .ui-checkbox-box {
@@ -2128,7 +2128,7 @@ button.active,
   font-size: 0.65rem;
   font-weight: 500;
   color: #64748b;
-  background: #f1f5f9;
+  background: #f1eee7;
   padding: 2px 8px;
   border-radius: 10px;
   margin-left: 8px;

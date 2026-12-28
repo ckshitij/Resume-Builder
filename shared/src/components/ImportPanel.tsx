@@ -6,6 +6,7 @@ import { useAITask } from '../hooks/useAITask';
 import { readDataExport } from '../linkedin/dataExport';
 import { readProfilePdf } from '../linkedin/profilePdf';
 import { hasProfileContent } from '../utils/importProfile';
+import { IconLinkedIn } from './SocialIcons';
 
 interface Props {
   /** Without one, everything here still works except non-LinkedIn PDFs and pasted text. */
@@ -81,12 +82,10 @@ export function ImportPanel({ connection, busy, onImport }: Props) {
         }}
       >
         <h3>Import from LinkedIn</h3>
+        <a className="btn btn-linkedin" href="https://www.linkedin.com/in/me/" target="_blank" rel="noopener noreferrer">
+          <IconLinkedIn size={16} /> Open my LinkedIn profile
+        </a>
         <ol className="import-steps">
-          <li>
-            <a href="https://www.linkedin.com/in/me/" target="_blank" rel="noopener noreferrer">
-              Open your LinkedIn profile
-            </a>
-          </li>
           <li>Under your name, choose <strong>Resources</strong> or <strong>More</strong>, then <strong>Save to PDF</strong>.</li>
           <li>Drop the PDF here, or choose it.</li>
         </ol>

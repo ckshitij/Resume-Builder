@@ -62,6 +62,13 @@
     <a href="https://openrouter.ai/privacy">OpenRouter</a>. OpenRouter passes requests on to the company that runs the model you pick.
   </p>
 
+  <h2>Job links</h2>
+  <p>
+    If you enter a link to a job posting, the Extension asks Chrome for access to that one website. If you allow it, the Extension
+    reads that page once, without your cookies or sign-in for the site, and then gives the access up. The site sees an ordinary page request from
+    your browser. The job text stays on your device until you ask the AI assistant to build a resume with it. You can paste the job description instead.
+  </p>
+
   <h2>LinkedIn import</h2>
   <p>
     The Extension does not connect to LinkedIn or read LinkedIn pages. It reads only files or text you provide.
@@ -92,6 +99,7 @@
   <ul>
     <li><strong>storage</strong> — required to save data locally in the browser, including your AI connection if you add one</li>
     <li><strong>sidePanel</strong> — opens the resume editor in Chrome’s side panel</li>
+    <li><strong>Access to a website (optional)</strong> — asked for only when you enter a job link, for that one site, and given up after the page is read</li>
   </ul>
 
   <h2>Children</h2>

@@ -1,0 +1,75 @@
+/* Interface theme. Kept out of App.css, which is copied into every exported PDF. */
+:root {
+  --ink: #0e1729;
+  --brass: #e0b565;
+  --display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+
+.app-header { border-bottom: 0; background: linear-gradient(100deg, #0e1729, #1b2a4a); color: #fff; }
+.app-header h1 { font-family: var(--display); font-size: 1.25rem; letter-spacing: 0.01em; }
+.app .app-header .brand-tagline,
+.app .app-header .title-field-label { color: #b9c2d6; }
+.brand-icon svg { display: block; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); }
+.app-header .title-input { color: #fff; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); }
+.app-header .title-input::placeholder { color: #b9c2d6; }
+.app-header .title-input:focus { border-color: var(--brass); box-shadow: 0 0 0 3px rgba(224, 181, 101, 0.25); }
+.app-header .save-pill { color: #dfe4ee; background: rgba(255, 255, 255, 0.1); }
+.app-header .btn-ghost,
+.app-header .btn-secondary { color: #fff; background: transparent; }
+.app-header .btn-secondary { border-color: rgba(255, 255, 255, 0.28); }
+.app-header .btn-ghost:hover:not(:disabled),
+.app-header .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+
+.btn-accent,
+.app-header .btn-primary { color: var(--ink); font-weight: 600; background: var(--brass); border-color: var(--brass); }
+.btn-accent:hover:not(:disabled),
+.app-header .btn-primary:hover:not(:disabled) { background: #edc982; }
+.btn-linkedin,
+.ai-block a.btn-linkedin { color: #fff; text-decoration: none; background: #0a66c2; border-color: #0a66c2; }
+.btn-linkedin:hover:not(:disabled) { background: #084e96; }
+.ai-block .btn-linkedin { justify-content: center; width: 100%; margin-bottom: 12px; }
+.app :is(button, a, summary, [role='button']):focus-visible { outline: 2px solid #c08a35; outline-offset: 2px; }
+
+.editor-shell-header h2 { font-family: var(--display); font-size: 1.35rem; }
+.sidebar-tab.active svg { color: #a8742a; }
+
+/* Start card */
+.quick-start {
+  position: relative;
+  margin-bottom: 18px;
+  padding: 22px 24px 18px;
+  color: #fff;
+  background: radial-gradient(circle at 100% 0, #33497c, transparent 55%), var(--ink);
+  border-radius: 14px;
+  box-shadow: inset 0 2px 0 var(--brass), 0 10px 28px rgba(14, 23, 41, 0.22);
+}
+.quick-start h2 { margin: 0 32px 4px 0; font-family: var(--display); font-size: 1.5rem; }
+.quick-start p { margin: 0 0 14px; font-size: 0.875rem; color: #cdd5e4; }
+.quick-start-close { position: absolute; top: 14px; right: 14px; display: flex; padding: 6px; color: #cdd5e4; background: none; border: 0; }
+.quick-start-close:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.quick-start-more { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; font-size: 0.8rem; color: #cdd5e4; }
+.quick-start .ai-error { margin: 10px 0 0; color: #ffc9c2; }
+
+.job-input-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.job-input-row textarea,
+.editor-shell-body .job-input-row textarea {
+  flex: 1 1 220px;
+  min-width: 0;
+  height: 42px;
+  margin: 0;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  resize: none;
+}
+.quick-start textarea:focus { outline: 2px solid var(--brass); outline-offset: 1px; }
+.job-link { margin-bottom: 18px; }
+.job-link h3 { margin: 0 0 6px; font-size: 0.8rem; font-weight: 500; }
+.job-link .panel-hint { margin: 6px 0 0; }
+
+.app .preview-pane { background: #e3dfd6; }
+.app .assistant-notice .btn-text { padding: 0; font-weight: 600; color: var(--primary); text-decoration: underline; }

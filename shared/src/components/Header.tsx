@@ -1,4 +1,5 @@
-import { IconDocument, IconDownload } from './Icons';
+import { BrandMark } from './BrandMark';
+import { IconDownload } from './Icons';
 
 interface HeaderProps {
   title: string;
@@ -31,7 +32,7 @@ export function Header({
     <header className="app-header">
       <div className="header-brand">
         <div className="brand-icon">
-          <IconDocument />
+          <BrandMark />
         </div>
         <div>
           <h1>Resume Builder</h1>

@@ -46,7 +46,7 @@ FEATURES
 • Auto-save — your work is saved locally every few seconds
 • Multiple resumes — create, switch, and delete saved resumes
 • LinkedIn import — start from your LinkedIn profile PDF or data export, read on your device with no AI needed
-• AI assistant (optional) — paste a job description and AI builds your resume for it. Refine it in conversation and review every change before applying it. Works with your own Claude, OpenAI, Google Gemini or OpenRouter key, billed by that service
+• AI assistant (optional) — share a job link or paste the description, and AI builds your resume for it. Refine it in conversation and review every change before applying it. Works with your own Claude, OpenAI, Google Gemini or OpenRouter key, billed by that service
 
 PRIVACY FIRST
 • No account or sign-up required
@@ -99,6 +99,7 @@ Help users create, edit, and export professional resumes in the browser.
 | Permission | Justification |
 |---|---|
 | `storage` | Save resume data, and the user's own AI service key if they add one (in memory, or encrypted with their passphrase), locally in the browser. |
+| Optional access to `https://*/*` | Never requested at install. When the user enters a job link, Chrome asks for access to that one site. The extension reads the page once, without cookies, to get the job description, then gives the access up. Job postings can be on any company's site, so the sites cannot be listed in advance. |
 | `sidePanel` | Display the resume editor and live preview in Chrome's side panel. |
 
 ### Data usage certification

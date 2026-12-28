@@ -8,7 +8,7 @@ Local-first resume editor using the shared React UI from `../shared`.
 - Auto-save to **IndexedDB** (data stays on your device)
 - List, load, and delete saved resumes
 - PDF export via browser print (WYSIWYG)
-- **AI assistant** (optional): builds a resume for a pasted job description and refines it in conversation, reviewed change by change
+- **AI assistant** (optional): builds a resume from a job link or pasted description and refines it in conversation, reviewed change by change
 - **Import**: LinkedIn profile PDF or data export (ZIP/CSV), parsed locally without AI. With an AI service connected, also other PDFs and pasted text
 
 ## Development
@@ -83,6 +83,9 @@ See **[CHROME_WEB_STORE.md](./CHROME_WEB_STORE.md)** for store description, perm
 | AI services, prompts, schemas | `../shared/src/ai` |
 | LinkedIn PDF and export parsers | `../shared/src/linkedin` |
 | Draft comparison | `../shared/src/assistant` |
+| Job link reading | `src/jobPage.ts`, text extraction in `../shared/src/job` |
+| Interface theme | `../shared/src/theme.css` (kept out of `App.css`, which is copied into exported PDFs) |
+| App icon | `icons/icon.svg`; the PNG sizes are rendered from it, with a simpler drawing at 16px |
 | API key storage | `src/storage/aiConnectionStore.ts` |
 | Service worker | `src/background.ts` — opens side panel on icon click |
 
@@ -92,6 +95,6 @@ See **[CHROME_WEB_STORE.md](./CHROME_WEB_STORE.md)** for store description, perm
 - Keys go only to the chosen service, in a header. AI requests refuse redirects and send no cookies or referrer
 - The content security policy allows only bundled scripts, no frames, and connections only over HTTPS or to this computer
 - AI output is treated as untrusted: it is checked against a schema, shown as plain text, and applied only after review
-- The extension has no content scripts and no access to websites or browsing history
+- The extension has no content scripts, no access to browsing history, and no access to websites at install. Reading a job link asks for that one site, fetches the page once without cookies, and gives the access up. Pages are parsed without running their scripts. LinkedIn pages are never read
 
 See [../docs/chrome-extension-plan.md](../docs/chrome-extension-plan.md) for the full roadmap.

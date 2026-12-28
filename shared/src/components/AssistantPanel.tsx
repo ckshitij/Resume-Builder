@@ -6,7 +6,9 @@ import { withEntryIds } from '../assistant/changes';
 import { useAITask } from '../hooks/useAITask';
 import type { ResumeData } from '../types/resume';
 import { isSampleResume } from '../utils/defaults';
+import type { JobPageReader } from '../job/jobPage';
 import { DraftReview } from './DraftReview';
+import { JobInput } from './JobInput';
 
 interface Props {
   connection: AIConnection;
@@ -14,6 +16,9 @@ interface Props {
   /** Identifies the open resume, so a draft is never applied to a different one. */
   documentKey: number;
   busy: boolean;
+  jobDescription: string;
+  onJobDescriptionChange: (text: string) => void;
+  readJobPage?: JobPageReader;
   onOpenImport: () => void;
   onUpdate: (updater: (prev: ResumeData) => ResumeData) => void;
   onCreate: (title: string, data: ResumeData) => Promise<boolean>;
@@ -30,10 +35,11 @@ interface Exchange {
   documentKey: number;
 }
 
-export function AssistantPanel({ connection, data, documentKey, busy, onOpenImport, onUpdate, onCreate }: Props) {
+export function AssistantPanel({
+  connection, data, documentKey, busy, jobDescription, onJobDescriptionChange, readJobPage, onOpenImport, onUpdate, onCreate,
+}: Props) {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [pending, setPending] = useState<Outgoing | null>(null);
-  const [jobDescription, setJobDescription] = useState('');
   const [message, setMessage] = useState('');
   const conversation = useRef(new AssistantConversation());
   const latest = useRef<HTMLDivElement>(null);
@@ -61,6 +67,7 @@ export function AssistantPanel({ connection, data, documentKey, busy, onOpenImpo
     conversation.current = new AssistantConversation();
     setExchanges([]);
     setMessage('');
+    onJobDescriptionChange('');
   };
 
   const sendMessage = () => {
@@ -90,6 +97,14 @@ export function AssistantPanel({ connection, data, documentKey, busy, onOpenImpo
           </p>
         )}
 
+        {!started && readJobPage && (
+          <div className="job-link">
+            <h3>Job link</h3>
+            <JobInput readJobPage={readJobPage} onJob={onJobDescriptionChange} label="Job link" submitLabel="Get job" linkOnly />
+            <p className="panel-hint">Chrome asks before the page is read. Check the text below, then build.</p>
+          </div>
+        )}
+
         {!started && (
           <form onSubmit={(e) => {
             e.preventDefault();
@@ -100,7 +115,7 @@ export function AssistantPanel({ connection, data, documentKey, busy, onOpenImpo
               <textarea
                 rows={12}
                 value={jobDescription}
-                onChange={(e) => setJobDescription(e.target.value)}
+                onChange={(e) => onJobDescriptionChange(e.target.value)}
                 placeholder="Paste the full job posting"
               />
             </label>

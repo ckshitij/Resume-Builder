@@ -424,7 +424,7 @@ resume-builder/
 
 ## Chrome extension
 
-A **local-first** Chrome extension reuses the shared editor and stores resumes in **IndexedDB** on your device — no server required. It can also import a LinkedIn profile on the device. An optional AI assistant builds a resume for a job description, using your own key for Claude, OpenAI, Google Gemini, OpenRouter or a compatible service.
+A **local-first** Chrome extension reuses the shared editor and stores resumes in **IndexedDB** on your device — no server required. It can also import a LinkedIn profile on the device. An optional AI assistant builds a resume from a job link or description, using your own key for Claude, OpenAI, Google Gemini, OpenRouter or a compatible service.
 
 ```bash
 cd extension

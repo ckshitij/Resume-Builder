@@ -9,6 +9,7 @@ import { CustomizationPanel } from './components/CustomizationPanel';
 import { Header } from './components/Header';
 import { IconFolder, IconImport, IconLayers, IconPalette, IconShield, IconSparkles } from './components/Icons';
 import { ImportPanel } from './components/ImportPanel';
+import { QuickStart } from './components/QuickStart';
 import { PreviewPanel } from './components/PreviewPanel';
 import { SectionEditor } from './components/SectionEditor';
 import { SectionManager } from './components/SectionManager';
@@ -17,12 +18,16 @@ import { SidebarTabs } from './components/Sidebar';
 import { Toast } from './components/Toast';
 import { useAIConnection } from './hooks/useAIConnection';
 import { useResumeEditor, type SaveEvent } from './hooks/useResumeEditor';
+import type { JobPageReader } from './job/jobPage';
 import type { ResumeRepository } from './storage/repository';
 import type { Resume, ResumeData } from './types/resume';
 import { atsScore, runATSChecks } from './utils/ats';
 import { buildResumePrintHtml } from './utils/exportPrintHtml';
 import { profileToResume } from './utils/importProfile';
 import './App.css';
+import './theme.css';
+
+const QUICK_START_HIDDEN = 'quick-start-hidden';
 
 type SidebarTab = 'sections' | 'design' | 'ai' | 'import' | 'ats' | 'saved';
 type MobileView = 'edit' | 'preview';
@@ -37,6 +42,8 @@ export interface ResumeBuilderAppProps {
   exportDocxSuccessMessage?: string;
   /** Enables the AI and Import tabs, using the service the user connects and stores here. */
   aiStore?: AIConnectionStore;
+  /** Lets the user start from a job link. Needs aiStore. */
+  readJobPage?: JobPageReader;
   /** Extension: full-tab layout with visible resume name */
   variant?: 'web' | 'extension';
 }
@@ -50,6 +57,7 @@ export default function ResumeBuilderApp({
   exportPdfSuccessMessage = 'PDF downloaded successfully',
   exportDocxSuccessMessage = 'DOCX downloaded successfully',
   aiStore,
+  readJobPage,
   variant = 'web',
 }: ResumeBuilderAppProps) {
   const [toast, setToast] = useState<{ message: string; type: 'error' | 'success' } | null>(null);
@@ -71,6 +79,10 @@ export default function ResumeBuilderApp({
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [exporting, setExporting] = useState<string | null>(null);
   const [previewExpanded, setPreviewExpanded] = useState(false);
+  const [jobDescription, setJobDescription] = useState('');
+  /** Counts jobs opened from the start card, so each one begins a new conversation. */
+  const [jobKey, setJobKey] = useState(0);
+  const [quickStart, setQuickStart] = useState(() => localStorage.getItem(QUICK_START_HIDDEN) === null);
 
   const atsChecks = useMemo(() => runATSChecks(editor.data), [editor.data]);
   const score = atsScore(atsChecks);
@@ -109,6 +121,17 @@ export default function ResumeBuilderApp({
     const created = await editor.openAsNew(title, data);
     if (created) setToast({ message: `Created "${title}"`, type: 'success' });
     return created;
+  };
+
+  const handleJob = (text: string) => {
+    setJobDescription(text);
+    setJobKey((key) => key + 1);
+    setSidebarTab('ai');
+  };
+
+  const hideQuickStart = () => {
+    localStorage.setItem(QUICK_START_HIDDEN, '1');
+    setQuickStart(false);
   };
 
   const handleExport = async (format: 'pdf' | 'docx') => {
@@ -202,7 +225,7 @@ export default function ResumeBuilderApp({
                 <h3>How it works</h3>
                 <ol className="ai-gaps">
                   <li>Open or import your resume.</li>
-                  <li>Paste a job description.</li>
+                  <li>Add a job link or description.</li>
                   <li>Review the draft and save it as a new resume.</li>
                   <li>Ask for changes, or tell it what's missing.</li>
                 </ol>
@@ -245,6 +268,14 @@ export default function ResumeBuilderApp({
         </aside>
 
         <main className={`editor-main ${mobileView === 'edit' ? '' : 'mobile-hidden'}`}>
+          {aiStore && readJobPage && quickStart && sidebarTab === 'sections' && (
+            <QuickStart
+              readJobPage={readJobPage}
+              onJob={handleJob}
+              onOpenImport={() => setSidebarTab('import')}
+              onDismiss={hideQuickStart}
+            />
+          )}
           {sidebarTab !== 'ai' && (
             <SectionEditor
               data={editor.data}
@@ -255,8 +286,17 @@ export default function ResumeBuilderApp({
           {aiStore && (
             // Kept mounted so the conversation survives a tab switch.
             <div hidden={sidebarTab !== 'ai'}>
+              {jobDescription && !ai.connection && (
+                <p className="assistant-notice" role="status">
+                  Your job description is ready. {ai.locked ? 'Unlock your key' : 'Connect an AI service'} to create the resume.
+                </p>
+              )}
               {ai.connection ? (
                 <AssistantPanel
+                  key={jobKey}
+                  jobDescription={jobDescription}
+                  onJobDescriptionChange={setJobDescription}
+                  readJobPage={readJobPage}
                   connection={ai.connection}
                   data={editor.data}
                   documentKey={editor.documentKey}
