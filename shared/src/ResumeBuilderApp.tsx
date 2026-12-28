@@ -1,22 +1,30 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { AIConnectionStore, ImportedProfile } from './ai/types';
+import { recipient } from './ai/providers';
+import { AIConnect } from './components/AIConnect';
+import { AIUnlock } from './components/AIUnlock';
+import { AssistantPanel } from './components/AssistantPanel';
 import { ATSPanel } from './components/ATSPanel';
 import { CustomizationPanel } from './components/CustomizationPanel';
 import { Header } from './components/Header';
-import { IconFolder, IconLayers, IconPalette, IconShield } from './components/Icons';
+import { IconFolder, IconImport, IconLayers, IconPalette, IconShield, IconSparkles } from './components/Icons';
+import { ImportPanel } from './components/ImportPanel';
 import { PreviewPanel } from './components/PreviewPanel';
 import { SectionEditor } from './components/SectionEditor';
 import { SectionManager } from './components/SectionManager';
 import { SavedResumesPanel } from './components/SavedResumesPanel';
 import { SidebarTabs } from './components/Sidebar';
 import { Toast } from './components/Toast';
+import { useAIConnection } from './hooks/useAIConnection';
 import { useResumeEditor, type SaveEvent } from './hooks/useResumeEditor';
 import type { ResumeRepository } from './storage/repository';
 import type { Resume, ResumeData } from './types/resume';
 import { atsScore, runATSChecks } from './utils/ats';
 import { buildResumePrintHtml } from './utils/exportPrintHtml';
+import { profileToResume } from './utils/importProfile';
 import './App.css';
 
-type SidebarTab = 'sections' | 'design' | 'ats' | 'saved';
+type SidebarTab = 'sections' | 'design' | 'ai' | 'import' | 'ats' | 'saved';
 type MobileView = 'edit' | 'preview';
 
 export interface ResumeBuilderAppProps {
@@ -27,6 +35,8 @@ export interface ResumeBuilderAppProps {
   exportDOCX?: (data: ResumeData, filename: string) => Promise<void>;
   exportPdfSuccessMessage?: string;
   exportDocxSuccessMessage?: string;
+  /** Enables the AI and Import tabs, using the service the user connects and stores here. */
+  aiStore?: AIConnectionStore;
   /** Extension: full-tab layout with visible resume name */
   variant?: 'web' | 'extension';
 }
@@ -39,6 +49,7 @@ export default function ResumeBuilderApp({
   exportDOCX,
   exportPdfSuccessMessage = 'PDF downloaded successfully',
   exportDocxSuccessMessage = 'DOCX downloaded successfully',
+  aiStore,
   variant = 'web',
 }: ResumeBuilderAppProps) {
   const [toast, setToast] = useState<{ message: string; type: 'error' | 'success' } | null>(null);
@@ -53,6 +64,7 @@ export default function ResumeBuilderApp({
   }, []);
 
   const editor = useResumeEditor({ repository, onSaved: handleSaved });
+  const ai = useAIConnection(aiStore);
   const [activeSectionId, setActiveSectionId] = useState<string>('sec-personal');
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('sections');
   const [mobileView, setMobileView] = useState<MobileView>('edit');
@@ -79,6 +91,25 @@ export default function ResumeBuilderApp({
     }
     setToast({ message: 'Resume deleted', type: 'success' });
   }, [editor]);
+
+  const handleImport = async (profile: ImportedProfile) => {
+    const name = profile.personalInfo.fullName;
+    const imported = await editor.openAsNew(
+      name ? `${name} (imported)` : 'Imported resume',
+      profileToResume(profile, editor.data.customization),
+    );
+    if (imported) {
+      setActiveSectionId('sec-personal');
+      setToast({ message: 'Resume created from your profile', type: 'success' });
+    }
+    return imported;
+  };
+
+  const handleCreateTailored = async (title: string, data: ResumeData) => {
+    const created = await editor.openAsNew(title, data);
+    if (created) setToast({ message: `Created "${title}"`, type: 'success' });
+    return created;
+  };
 
   const handleExport = async (format: 'pdf' | 'docx') => {
     setExporting(format);
@@ -108,6 +139,10 @@ export default function ResumeBuilderApp({
   const sidebarTabs = [
     { id: 'sections', label: 'Sections', icon: <IconLayers /> },
     { id: 'design', label: 'Design', icon: <IconPalette /> },
+    ...(aiStore ? [
+      { id: 'ai', label: 'AI', icon: <IconSparkles /> },
+      { id: 'import', label: 'Import', icon: <IconImport /> },
+    ] : []),
     { id: 'ats', label: 'ATS', icon: <IconShield /> },
     { id: 'saved', label: 'Saved', icon: <IconFolder /> },
   ];
@@ -162,6 +197,29 @@ export default function ResumeBuilderApp({
                 }))}
               />
             )}
+            {sidebarTab === 'ai' && ai.connection && (
+              <div className="ai-block">
+                <h3>How it works</h3>
+                <ol className="ai-gaps">
+                  <li>Open or import your resume.</li>
+                  <li>Paste a job description.</li>
+                  <li>Review the draft and save it as a new resume.</li>
+                  <li>Ask for changes, or tell it what's missing.</li>
+                </ol>
+                <p className="panel-hint">Connected to {recipient(ai.connection)}, using {ai.connection.model}.</p>
+                <button type="button" className="btn-text" onClick={() => void ai.disconnect()}>Disconnect and remove key</button>
+              </div>
+            )}
+            {aiStore && (
+              // Kept mounted so a running import survives a tab switch.
+              <div hidden={sidebarTab !== 'import'}>
+                <ImportPanel
+                  connection={ai.connection}
+                  busy={editor.saving}
+                  onImport={handleImport}
+                />
+              </div>
+            )}
             {sidebarTab === 'ats' && <ATSPanel checks={atsChecks} />}
             {sidebarTab === 'saved' && (
               <SavedResumesPanel
@@ -187,11 +245,33 @@ export default function ResumeBuilderApp({
         </aside>
 
         <main className={`editor-main ${mobileView === 'edit' ? '' : 'mobile-hidden'}`}>
-          <SectionEditor
-            data={editor.data}
-            activeSectionId={activeSectionId}
-            onChange={editor.setData}
-          />
+          {sidebarTab !== 'ai' && (
+            <SectionEditor
+              data={editor.data}
+              activeSectionId={activeSectionId}
+              onChange={editor.setData}
+            />
+          )}
+          {aiStore && (
+            // Kept mounted so the conversation survives a tab switch.
+            <div hidden={sidebarTab !== 'ai'}>
+              {ai.connection ? (
+                <AssistantPanel
+                  connection={ai.connection}
+                  data={editor.data}
+                  documentKey={editor.documentKey}
+                  busy={editor.saving}
+                  onOpenImport={() => setSidebarTab('import')}
+                  onUpdate={editor.setData}
+                  onCreate={handleCreateTailored}
+                />
+              ) : ai.locked ? (
+                <AIUnlock onUnlock={ai.unlock} onForget={ai.disconnect} />
+              ) : (
+                <AIConnect onConnect={ai.connect} />
+              )}
+            </div>
+          )}
         </main>
 
         <div className={`preview-pane-wrapper ${mobileView === 'preview' ? 'mobile-preview-active' : ''}`}>

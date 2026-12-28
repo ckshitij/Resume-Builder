@@ -44,7 +44,11 @@ export function parseLocation(value: string): LocationParts {
   let cityParts = [...segments];
 
   const last = segments[segments.length - 1];
-  const country = findCountry(last);
+  // "CA" is both California and Canada; a city in that state settles it.
+  const usState = segments.length === 2 && /^[A-Z]{2}$/.test(last) ? findState('US', last) : undefined;
+  const isUsCity = usState && City.getCitiesOfState('US', usState.isoCode)
+    .some((c) => c.name.toLowerCase() === segments[0].toLowerCase());
+  const country = isUsCity ? undefined : findCountry(last);
   if (country) {
     countryCode = country.isoCode;
     countryName = country.name;

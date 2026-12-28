@@ -26,29 +26,35 @@ export function useResumeEditor({ repository, onSaved }: Options) {
   const [error, setError] = useState<string | null>(null);
   const onSavedRef = useRef(onSaved);
   onSavedRef.current = onSaved;
+  const latest = useRef({ title, data });
+  latest.current = { title, data };
+  // Bumped when another resume is opened, so a save still in flight can't write its result over it.
+  const documentRef = useRef(0);
 
   const updateData = useCallback((updater: (prev: ResumeData) => ResumeData) => {
     setData((prev) => updater(prev));
     setSaved(false);
   }, []);
 
+  const renameResume = useCallback((next: string) => {
+    setTitle(next);
+    setSaved(false);
+  }, []);
+
   const save = useCallback(async (auto = false): Promise<boolean> => {
     setSaving(true);
     setError(null);
+    const savingDocument = documentRef.current;
     try {
-      let id = resumeId;
-      if (resumeId) {
-        const res = await repository.update(resumeId, title, data);
-        setData(res.data);
-        id = res.id;
-      } else {
-        const res = await repository.create(title, data);
+      const res = resumeId
+        ? await repository.update(resumeId, title, data)
+        : await repository.create(title, data);
+      if (documentRef.current === savingDocument) {
         setResumeId(res.id);
-        setData(res.data);
-        id = res.id;
+        // Edits made while saving stay unsaved and go out with the next auto-save.
+        if (latest.current.data === data && latest.current.title === title) setSaved(true);
       }
-      setSaved(true);
-      onSavedRef.current?.({ title, auto, resumeId: id });
+      onSavedRef.current?.({ title, auto, resumeId: res.id });
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Save failed');
@@ -63,7 +69,7 @@ export function useResumeEditor({ repository, onSaved }: Options) {
       if (!saved && !saving) save(true);
     }, 2000);
     return () => clearTimeout(timer);
-  }, [data, saved, saving, save]);
+  }, [saved, saving, save]);
 
   const addSection = (type: SectionType) => {
     if (type === 'personal') return;
@@ -127,13 +133,26 @@ export function useResumeEditor({ repository, onSaved }: Options) {
   };
 
   const loadResume = (resume: Resume) => {
+    documentRef.current++;
     setResumeId(resume.id);
     setTitle(resume.title);
     setData(resume.data);
     setSaved(true);
   };
 
+  /** Opens content as a new resume, saving the current one first. */
+  const openAsNew = async (newTitle: string, newData: ResumeData): Promise<boolean> => {
+    if (!saved && !(await save(true))) return false;
+    documentRef.current++;
+    setResumeId(null);
+    setTitle(newTitle);
+    setData(newData);
+    setSaved(false);
+    return true;
+  };
+
   const newResume = () => {
+    documentRef.current++;
     setResumeId(null);
     setTitle('My Resume');
     setData(defaultResumeData());
@@ -146,9 +165,11 @@ export function useResumeEditor({ repository, onSaved }: Options) {
   });
 
   return {
+    /** Changes whenever a different resume is opened. */
+    documentKey: documentRef.current,
     resumeId,
     title,
-    setTitle,
+    setTitle: renameResume,
     data,
     setData: updateData,
     saving,
@@ -162,6 +183,7 @@ export function useResumeEditor({ repository, onSaved }: Options) {
     updateSection,
     loadResume,
     newResume,
+    openAsNew,
     availableToAdd,
   };
 }

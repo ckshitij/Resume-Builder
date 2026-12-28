@@ -45,11 +45,15 @@ FEATURES
 • PDF export — download a print-ready PDF that matches your preview
 • Auto-save — your work is saved locally every few seconds
 • Multiple resumes — create, switch, and delete saved resumes
+• LinkedIn import — start from your LinkedIn profile PDF or data export, read on your device with no AI needed
+• AI assistant (optional) — paste a job description and AI builds your resume for it. Refine it in conversation and review every change before applying it. Works with your own Claude, OpenAI, Google Gemini or OpenRouter key, billed by that service
 
 PRIVACY FIRST
 • No account or sign-up required
 • Resume data is stored locally in your browser (IndexedDB)
 • Your content is never uploaded to our servers
+• If you turn on AI features, the content you submit goes directly from your browser to the AI service you choose
+• Your API key is kept in memory, or encrypted with your passphrase if you choose to save it
 • We do not sell user data
 
 HOW TO USE
@@ -87,14 +91,14 @@ Until Pages is live, you can also host the file on any public HTTPS URL.
 ### Single purpose
 
 ```
-Help users create, edit, and export professional resumes locally in the browser.
+Help users create, edit, and export professional resumes in the browser.
 ```
 
 ### Permission justifications
 
 | Permission | Justification |
 |---|---|
-| `storage` | Save resume data locally in the browser so edits persist between sessions. |
+| `storage` | Save resume data, and the user's own AI service key if they add one (in memory, or encrypted with their passphrase), locally in the browser. |
 | `sidePanel` | Display the resume editor and live preview in Chrome's side panel. |
 
 ### Data usage certification
@@ -102,6 +106,10 @@ Help users create, edit, and export professional resumes locally in the browser.
 - Does **not** sell user data
 - Does **not** use data for unrelated purposes
 - Does **not** use data for creditworthiness or lending
+
+### Data disclosure
+
+Optional AI features send resume content to the AI service the user chooses, at their request. In the dashboard's data usage form, declare **Personally identifiable information** and **Authentication information** (the user's API key).
 
 ### Remote code
 

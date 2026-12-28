@@ -8,10 +8,13 @@ Local-first resume editor using the shared React UI from `../shared`.
 - Auto-save to **IndexedDB** (data stays on your device)
 - List, load, and delete saved resumes
 - PDF export via browser print (WYSIWYG)
+- **AI assistant** (optional): builds a resume for a pasted job description and refines it in conversation, reviewed change by change
+- **Import**: LinkedIn profile PDF or data export (ZIP/CSV), parsed locally without AI. With an AI service connected, also other PDFs and pasted text
 
 ## Development
 
 ```bash
+npm install --prefix ../shared   # shared UI dependencies
 npm install
 npm run dev
 ```
@@ -56,7 +59,9 @@ See **[CHROME_WEB_STORE.md](./CHROME_WEB_STORE.md)** for store description, perm
 2. Edit your resume — changes auto-save locally every 2 seconds
 3. Set the **Resume name** in the header or on the **Saved** tab
 4. Open the **Saved** tab to switch or delete resumes
-5. Click **PDF** — allow pop-ups if prompted, then choose **Save as PDF** in the print dialog
+5. On the **AI** tab, choose Claude, OpenAI, Google Gemini, OpenRouter or another OpenAI-compatible service and enter your own API key. A local Ollama server uses `http://localhost:11434/v1`
+6. On the **Import** tab, choose your LinkedIn ZIP or PDF. It always creates a new resume
+7. Click **PDF** — allow pop-ups if prompted, then choose **Save as PDF** in the print dialog
 
 ## Architecture
 
@@ -65,6 +70,18 @@ See **[CHROME_WEB_STORE.md](./CHROME_WEB_STORE.md)** for store description, perm
 | Shared UI | `../shared/src` (imported via `@shared` alias) |
 | Local storage | `src/storage/indexedDbRepository.ts` |
 | PDF export | `exportPdfViaPrint` — opens print HTML in new tab |
+| AI services, prompts, schemas | `../shared/src/ai` |
+| LinkedIn PDF and export parsers | `../shared/src/linkedin` |
+| Draft comparison | `../shared/src/assistant` |
+| API key storage | `src/storage/aiConnectionStore.ts` |
 | Service worker | `src/background.ts` — opens side panel on icon click |
+
+## Security
+
+- API keys live in `chrome.storage.session` (memory only). If the user chooses to remember one, `chrome.storage.local` holds it encrypted with AES-256-GCM, using a key derived from their passphrase (PBKDF2-SHA256, 600,000 iterations)
+- Keys go only to the chosen service, in a header. AI requests refuse redirects and send no cookies or referrer
+- The content security policy allows only bundled scripts, no frames, and connections only over HTTPS or to this computer
+- AI output is treated as untrusted: it is checked against a schema, shown as plain text, and applied only after review
+- The extension has no content scripts and no access to websites or browsing history
 
 See [../docs/chrome-extension-plan.md](../docs/chrome-extension-plan.md) for the full roadmap.

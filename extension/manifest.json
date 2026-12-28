@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Resume Builder",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Build ATS-friendly resumes with live preview. Saved locally on your device — no account required.",
   "minimum_chrome_version": "114",
   "homepage_url": "https://github.com/ckshitij/Resume-Builder",
-  "permissions": ["storage", "tabs", "sidePanel"],
+  "permissions": ["storage", "sidePanel"],
   "action": {
     "default_title": "Open Resume Builder",
     "default_icon": {
@@ -27,6 +27,6 @@
     "128": "icons/icon128.png"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com;"
+    "extension_pages": "default-src 'none'; script-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: http://localhost:* http://127.0.0.1:*;"
   }
 }

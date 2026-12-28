@@ -44,7 +44,7 @@ export function SavedResumesPanel({
       <div className="saved-panel">
         <h3>Your resumes</h3>
         {title != null && onTitleChange && (
-          <label className="field-full saved-panel-rename">
+          <label className="ai-field saved-panel-rename">
             Resume name
             <input
               value={title}
@@ -62,7 +62,7 @@ export function SavedResumesPanel({
     <div className="saved-panel">
       <h3>Your resumes</h3>
       {title != null && onTitleChange && (
-        <label className="field-full saved-panel-rename">
+        <label className="ai-field saved-panel-rename">
           Resume name
           <input
             value={title}

@@ -37,7 +37,7 @@ export function SidebarTabs({
   tabs: { id: string; label: string; icon: ReactNode }[];
 }) {
   return (
-    <nav className="sidebar-tabs" role="tablist">
+    <nav className={`sidebar-tabs ${tabs.length > 4 ? 'sidebar-tabs-grid' : ''}`} role="tablist">
       {tabs.map((tab) => (
         <button
           key={tab.id}

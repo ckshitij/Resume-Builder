@@ -101,3 +101,8 @@ export function effectiveTemplate(data: ResumeData): string {
   }
   return data.customization.templateId;
 }
+
+/** True while the resume still shows the example person it starts with. */
+export function isSampleResume(data: ResumeData): boolean {
+  return data.personalInfo.fullName === 'Jane Doe' && data.personalInfo.email === 'jane.doe@email.com';
+}
